@@ -1,0 +1,894 @@
+count inversion from Gfg:::
+
+ {6, 3, 5, 2, 4};
+
+# **Part 3. Merge Sort ka idea kaise aayega?**
+
+Ek important observation karo.
+
+Agar mere paas ek sorted array hai:
+
+```
+Left = [3, 5, 6]
+```
+
+Aur doosra sorted array hai:
+
+```
+Right = [2, 4]
+```
+
+Mujhe cross inversions count karne hain.
+
+Compare:
+
+- 3 > 2
+- 5 > 2
+- 6 > 2
+
+Toh 2 ke saath 3 inversions mil gaye.
+
+Ab 4 ke saath:
+
+- 3 > 4? No.
+- 5 > 4? Yes.
+- 6 > 4? Yes.
+
+Toh 2 aur inversions mil gaye.
+
+Total cross inversions:
+
+\\[ 3+2=5 \\]
+
+Notice karo, dono halves sorted hain.
+
+Iska matlab humein har element ke saath alag se saare elements compare karne ki zarurat nahi hai.
+
+**Yahi Merge Sort ka advantage hai.**
+
+Hum pehle dono halves ko sort karenge, phir merge karte waqt inversions count karenge.
+
+# **Part 4. Complete visual dry run**
+
+Original array:
+
+```
+[6, 3, 5, 2, 4]
+```
+
+## **Step 1: Divide**
+
+Hum array ko middle se divide karenge.
+
+**[6, 3, 5, 2, 4]**
+
+[6, 3, 5]
+
+[2, 4]
+
+[6, 3] [5]
+
+[2] [4]
+
+**6**
+
+**3**
+
+**5**
+
+**2**
+
+**4**
+
+Base case: Single element is already sorted
+
+Ab division complete ho gayi.
+
+Ek important baat: Abhi tak humne inversions count nahi kiye. Ab count karenge jab arrays merge honge.
+
+## **Step 2: Merge&#x20;**`[6]`**&#x20;and&#x20;**`[3]`
+
+```
+Left  = [6]
+Right = [3]
+```
+
+Compare:
+
+\\[ 6 > 3 \\]
+
+True!
+
+Toh ek inversion mila.
+
+Result:
+
+```
+[3, 6]
+```
+
+Count = 1
+
+## **Step 3: Merge&#x20;**`[3, 6]`**&#x20;and&#x20;**`[5]`
+
+```
+Left  = [3, 6]
+Right = [5]
+```
+
+Pehle compare:
+
+\\[ 3 > 5 \\]
+
+False.
+
+Toh 3 ko temporary array mein daalenge.
+
+Ab next comparison:
+
+\\[ 6 > 5 \\]
+
+True!
+
+Yahan ek important baat samjho.
+
+Left half sorted hai:
+
+```
+[3, 6]
+```
+
+Agar 6, 5 se bada hai, toh 6 ke left mein jitne remaining elements hain, woh bhi 5 se bade honge.
+
+Lekin yahan 6 se pehle remaining elements koi nahi hain.
+
+Isliye:
+
+\\[ mid-left+1=1-1+1=1 \\]
+
+Ek inversion mila.
+
+Sorted result:
+
+```
+[3, 5, 6]
+```
+
+Left side ka total count:
+
+\\[ 1+1=2 \\]
+
+## **Step 4: Merge&#x20;**`[2]`**&#x20;and&#x20;**`[4]`
+
+```
+Left  = [2]
+Right = [4]
+```
+
+Compare:
+
+\\[ 2 > 4 \\]
+
+False.
+
+Koi inversion nahi mila.
+
+Result:
+
+```
+[2, 4]
+```
+
+Right side count = 0.
+
+## **Step 5: Final merge – sabse important**
+
+Ab hamare paas do sorted arrays hain:
+
+Left
+
+# **[3, 5, 6]**
+
+Right
+
+# **[2, 4]**
+
+Ab ek-ek comparison karte hain.
+
+**Comparison 1**
+
+```
+left  = 3
+right = 2
+```
+
+3 > 2? Yes.
+
+Left half mein 3 ke baad 5 aur 6 bhi hain.
+
+Since left half sorted hai:
+
+```
+3 > 2
+5 > 2
+6 > 2
+```
+
+Total 3 inversions.
+
+Formula:
+
+\\[ mid-left+1 \\]
+
+Yahan:
+
+\\[ 2-0+1=3 \\]
+
+Ab 2 ko temp mein daalenge aur right pointer aage badhayenge.
+
+**Visual pointer movement**
+
+Left array
+
+Right array
+
+3
+
+5
+
+6
+
+2 ✓
+
+4
+
+Count = 3 | Temp = [2]
+
+**Comparison 2**
+
+Ab compare:
+
+```
+left  = 3
+right = 4
+```
+
+3 > 4? No.
+
+Toh 3 ko temp mein daalenge.
+
+Ab left pointer aage badhega.
+
+Temp:
+
+```
+[2, 3]
+```
+
+**Comparison 3**
+
+Ab compare:
+
+```
+left  = 5
+right = 4
+```
+
+5 > 4? Yes.
+
+Ab left half mein remaining elements hain:
+
+```
+[5, 6]
+```
+
+Dono 4 se bade hain.
+
+Toh:
+
+\\[ mid-left+1=2-1+1=2 \\]
+
+Do naye inversions mile.
+
+Temp:
+
+```
+[2, 3, 4]
+```
+
+Count = 3 + 2 = 5
+
+Ab 4 ko right half se copy kar diya.
+
+**Comparison 4**
+
+Ab right half mein koi element nahi bacha.
+
+Left half mein 5 aur 6 remaining hain.
+
+Inhe temp mein copy kar denge.
+
+Final sorted array:
+
+```
+[2, 3, 4, 5, 6]
+```
+
+Final merge mein 5 cross inversions mile.
+
+# **Part 5. Ab samjho 3 counts ko add kyun karte hain**
+
+Ye aapke third question ka answer hai.
+
+Original array ko humne do parts mein divide kiya tha.
+
+```
+          [6, 3, 5, 2, 4]
+                 |
+          --------------
+          |            |
+       [6,3,5]       [2,4]
+```
+
+Inversions 3 categories mein ho sakte hain:
+
+1. Left half ke andar.
+2. Right half ke andar.
+3. Left aur right half ke beech.
+
+Isliye:
+
+\\[ Total = Left + Right + Cross \\]
+
+Hamare example mein:
+
+| Category         | Inversions |
+| ---------------- | ---------- |
+| Left half        | 2          |
+| Right half       | 0          |
+| Cross inversions | 5          |
+| **Total**        | **7**      |
+
+Ye teen categories milkar har possible inversion pair cover karti hain. Koi pair miss nahi hota aur koi pair do baar count nahi hota.
+
+Ab aapke teeno answers ko refine karte hain:
+
+| Your understanding                                | Correct understanding                                                                                    |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `mid-left+1`: left count greater than right count | Current left value right value se bada hai; sorted left half ke saare remaining elements bhi bade honge. |
+| `arr[left] > arr[right]`: problem description     | Ye inversion ki actual definition hai.                                                                   |
+| Left + Right + Cross                              | Har inversion in teen mein se exactly ek category mein aata hai.                                         |
+
+# **Part 6. Ab Java code likhna seekho – ek-ek line ki thinking ke saath**
+
+Ab hum code likhenge.
+
+Lekin is baar main aapko ek alag tareeke se sikhaunga.
+
+Har code block se pehle ye bataunga:
+
+**Mere mind mein kya question aaya, aur us question ki wajah se maine ye line likhi.**
+
+## **Step 1. Main method likho**
+
+Sabse pehle mujhe problem test karni hai.
+
+Mujhe ek array chahiye aur us par Merge Sort call karna hai.
+
+```
+public class Main {
+
+    public static void main(String[] args) {
+
+        int[] arr = {6, 3, 5, 2, 4};
+
+        long count = mergeSort(arr, 0, arr.length - 1);
+
+        System.out.println("Total Inversions: " + count);
+
+        System.out.println(Arrays.toString(arr));
+    }
+}
+```
+
+Thinking:
+
+- `int[] arr`: Mujhe input array chahiye.
+- `long count`: Mujhe total inversions store karne hain. Maximum inversions `int` se bade ho sakte hain.
+- `mergeSort(arr, 0, arr.length - 1)`: Mujhe poore array ko sort aur count karna hai.
+- `Arrays.toString(arr)`: Sorted array verify karna hai.
+
+Dhyan do: `mergeSort()` ek method hoga jo inversion count return karega.
+
+## **Step 2. mergeSort method likho**
+
+Ab main apne aap se poochhunga:
+
+**Mujhe array ko chhote parts mein divide karna hai. Kaise karunga?**
+
+Mujhe 3 cheezein chahiye:
+
+- Starting index.
+- Ending index.
+- Middle index.
+
+Isliye method ka signature:
+
+```
+public static long mergeSort(int[] arr, int start, int end) {
+```
+
+Ab next question:
+
+**Kab division stop karna hai?**
+
+Jab single element bach jaaye.
+
+Agar start aur end equal hain, toh ek hi element hai.
+
+Agar start end se bada ho, toh invalid range hai.
+
+Isliye:
+
+```
+if (start >= end) {
+    return 0;
+}
+```
+
+Yahan `return 0` kyun?
+
+Kyunki single element ke andar inversion possible nahi hai.
+
+Ab next question:
+
+**Array ko middle se kaise divide karunga?**
+
+```
+int mid = start + (end - start) / 2;
+```
+
+Ab mere paas two halves hain:
+
+- Left: `start` se `mid`
+- Right: `mid + 1` se `end`
+
+Ab in dono halves ko independently solve karna hai.
+
+Isliye recursion:
+
+```
+long count = mergeSort(arr, start, mid);
+
+count += mergeSort(arr, mid + 1, end);
+```
+
+Ab dono halves ke andar inversions count ho gaye.
+
+Lekin kya saare inversions mil gaye?
+
+Nahi!
+
+Left aur right halves ke beech ke inversions abhi count nahi hue.
+
+Isliye:
+
+```
+count += merge(arr, start, mid, end);
+```
+
+Ab merge method sorted halves ko merge karega aur cross inversions count karega.
+
+Finally:
+
+```
+return count;
+```
+
+Ye raha complete method:
+
+```
+public static long mergeSort(int[] arr, int start, int end) {
+
+    // Stop when only one element remains
+    if (start >= end) {
+        return 0;
+    }
+
+    // Find the middle index
+    int mid = start + (end - start) / 2;
+
+    // Count inversions in the left half
+    long count = mergeSort(arr, start, mid);
+
+    // Count inversions in the right half
+    count += mergeSort(arr, mid + 1, end);
+
+    // Count inversions between left and right halves
+    count += merge(arr, start, mid, end);
+
+    // Return the total inversion count
+    return count;
+}
+```
+
+## **Step 3. Ab merge method likhna seekho**
+
+Yahan sabse zyada thinking ki zarurat hai.
+
+Pehle mujhe yaad hai ki mere paas do sorted halves honge.
+
+Example:
+
+```
+Left  = [3, 5, 6]
+Right = [2, 4]
+```
+
+Ab mujhe kya karna hai?
+
+1. Dono halves ke elements compare karne hain.
+2. Chhota element temporary array mein daalna hai.
+3. Agar left element bada hai, toh cross inversions count karne hain.
+4. Remaining elements copy karne hain.
+5. Sorted data original array mein wapas daalna hai.
+
+**Ab isi thinking se code likhte hain.**
+
+### **Line 1: Two pointers**
+
+```
+int left = start;
+int right = mid + 1;
+```
+
+Main sochta hoon:
+
+Mujhe dono sorted halves ko compare karna hai.
+
+Toh mujhe dono halves par ek-ek pointer chahiye.
+
+- `left` first half ke first element par.
+- `right` second half ke first element par.
+
+### **Line 2: Temporary array**
+
+```
+int[] temp = new int[end - start + 1];
+```
+
+Main sochta hoon:
+
+Jab main elements compare karunga, toh sorted elements ko kahan store karunga?
+
+Original array mein directly overwrite kar diya toh un elements ka data lose ho sakta hai jinhe abhi compare karna hai.
+
+Isliye temporary array banayenge.
+
+Size:
+
+\\[ end-start+1 \\]
+
+Kyunki current subarray mein itne hi elements hain.
+
+### **Line 3: Index**
+
+```
+int index = 0;
+```
+
+Main sochta hoon:
+
+Temp array mein elements kis position par insert karunga?
+
+Isliye ek index chahiye jo zero se start hoga.
+
+### **Line 4: Counter**
+
+```
+long count = 0;
+```
+
+Main sochta hoon:
+
+Is merge operation ke dauran jitne cross inversions milenge, unhe store karna hai.
+
+Isliye ek local counter chahiye.
+
+### **Line 5: While loop**
+
+```
+while (left <= mid && right <= end) {
+```
+
+Main sochta hoon:
+
+Mujhe dono halves ke elements compare karne hain.
+
+Lekin comparison tabhi possible hai jab dono halves mein elements available hon.
+
+Isliye dono conditions true honi chahiye.
+
+### **Line 6: Comparison**
+
+```
+if (arr[left] <= arr[right]) {
+```
+
+Main sochta hoon:
+
+Dono current elements mein kaun chhota hai?
+
+Agar left wala chhota ya equal hai, toh use temp mein daal sakta hoon.
+
+Equal hone par left ko pehle lene se sorting stable bhi rehti hai aur equal values inversion count nahi karti.
+
+```
+temp[index] = arr[left];
+left++;
+```
+
+Element copy kar diya, ab left pointer next element par jayega.
+
+```
+} else {
+    temp[index] = arr[right];
+
+    count += mid - left + 1;
+
+    right++;
+}
+```
+
+Ab agar left element right element se bada hai, toh inversion mila.
+
+Lekin yahan ek extra kaam hai.
+
+`mid - left + 1` se left half ke saare remaining elements count karenge.
+
+Kyunki left half sorted hai.
+
+Right element ko temp mein daal diya aur right pointer aage badha diya.
+
+### **Line 7: Temp index**
+
+```
+index++;
+```
+
+Main sochta hoon:
+
+Ek element temp mein daal diya. Ab agla element kis position par daalunga?
+
+Next position par.
+
+Isliye index increase karna hai.
+
+### **Line 8: Remaining elements**
+
+Jab main while loop se bahar aaunga, toh kisi ek half mein elements bach sakte hain.
+
+Unhe bhi copy karna padega.
+
+```
+while (left <= mid) {
+
+    temp[index] = arr[left];
+
+    left++;
+    index++;
+}
+```
+
+Aur right half ke liye:
+
+```
+while (right <= end) {
+
+    temp[index] = arr[right];
+
+    right++;
+    index++;
+}
+```
+
+### **Line 9: Original array update**
+
+Ab temp mein sorted elements aa gaye hain.
+
+Lekin final answer original array mein bhi sorted hona chahiye.
+
+```
+for (int i = 0; i < temp.length; i++) {
+
+    arr[start + i] = temp[i];
+}
+```
+
+Yahan `start + i` kyun?
+
+Kyunki hum zaroori nahi ki poora array sort kar rahe hon.
+
+Ho sakta hai hum sirf index 2 se index 4 tak ka subarray sort kar rahe hon.
+
+Isliye copy karte waqt original array ke starting index ko add karna padega.
+
+Finally:
+
+```
+return count;
+```
+
+Is merge operation mein jitne cross inversions mile, unhe return kar denge.
+
+# **Part 7. Complete Java code with all comments**
+
+Ab saari thinking ko combine karte hain.
+
+```
+
+import java.util.Arrays;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        // Step 1: Create the input array
+        int[] arr = {6, 3, 5, 2, 4};
+
+        // Step 2: Sort the array and count inversions
+        long count = mergeSort(arr, 0, arr.length - 1);
+
+        // Step 3: Print the result
+        System.out.println("Total Inversions: " + count);
+
+        // Step 4: Print the sorted array
+        System.out.println("Sorted Array: " + Arrays.toString(arr));
+    }
+
+    // Divide the array and count inversions
+    public static long mergeSort(int[] arr, int start, int end) {
+
+        // Base case: One element is already sorted
+        if (start >= end) {
+            return 0;
+        }
+
+        // Find the middle index
+        int mid = start + (end - start) / 2;
+
+        // Count inversions in the left half
+        long count = mergeSort(arr, start, mid);
+
+        // Count inversions in the right half
+        count += mergeSort(arr, mid + 1, end);
+
+        // Merge both halves and count cross inversions
+        count += merge(arr, start, mid, end);
+
+        // Return total inversions
+        return count;
+    }
+
+    // Merge two sorted halves and count inversions
+    public static long merge(int[] arr, int start, int mid, int end) {
+
+        // Pointer for left half
+        int left = start;
+
+        // Pointer for right half
+        int right = mid + 1;
+
+        // Temporary array to store sorted elements
+        int[] temp = new int[end - start + 1];
+
+        // Index for temporary array
+        int index = 0;
+
+        // Count cross inversions
+        long count = 0;
+
+        // Compare elements while both halves have elements
+        while (left <= mid && right <= end) {
+
+            // If left element is smaller or equal
+            if (arr[left] <= arr[right]) {
+
+                // Copy left element into temporary array
+                temp[index] = arr[left];
+
+                // Move left pointer forward
+                left++;
+
+            } else {
+
+                // Copy right element into temporary array
+                temp[index] = arr[right];
+
+                // Count all remaining left elements
+                count += mid - left + 1;
+
+                // Move right pointer forward
+                right++;
+            }
+
+            // Move temporary array index forward
+            index++;
+        }
+
+        // Copy remaining elements from left half
+        while (left <= mid) {
+
+            temp[index] = arr[left];
+
+            left++;
+            index++;
+        }
+
+        // Copy remaining elements from right half
+        while (right <= end) {
+
+            temp[index] = arr[right];
+
+            right++;
+            index++;
+        }
+
+        // Copy sorted elements back to original array
+        for (int i = 0; i < temp.length; i++) {
+
+            arr[start + i] = temp[i];
+        }
+
+        // Return cross inversions found in this merge
+        return count;
+    }
+}
+
+```
+
+Expected output
+
+```
+Total Inversions: 7
+Sorted Array: [2, 3, 4, 5, 6]
+```
+
+# **Part 8. 5 things you must understand before moving forward**
+
+| Code                          | Why do we need it?                 |
+| ----------------------------- | ---------------------------------- |
+| `start >= end`                | Stop recursion                     |
+| `mid = start + (end-start)/2` | Divide array                       |
+| `mergeSort(arr,start,mid)`    | Solve left half                    |
+| `mergeSort(arr,mid+1,end)`    | Solve right half                   |
+| `count += mid-left+1`         | Count cross inversions efficiently |
+
+And remember these three concepts:
+
+- `mergeSort()` counts inversions inside each half.
+- `merge()` counts inversions between the two halves.
+- `return count` combines the results.
+
+**Time complexity:** \\(O(n\log n)\\)
+
+**Auxiliary space:** \\(O(n)\\)
+
+# **Part 9. Now I want you to develop your own thinking**
+
+Bhai, abhi main nahi chahta ki aap bas code copy karke aage badh jao.
+
+Aapko khud sochna hai.
+
+## **My suggested learning sequence**
+
+1. Count Inversions – master this problem.
+2. Reverse Pairs (LeetCode 493) – understand modified merge counting.
+3. Count of Smaller Numbers After Self (LeetCode 315).
+4. Count of Range Sum (LeetCode 327).
+
+**Ab ek kaam karna:** Pehle Exercise 2 ka answer apne words mein explain karo.
+
+Mujhe particularly ye samajhna hai ki aapko ab `mid - left + 1` ka logic samajh aaya ya nahi.
+
+Main chahta hoon ki agali baar jab aap koi nayi Merge Sort based problem dekho, toh aap khud identify kar sako ki kis jagah divide karna hai, kis jagah count karna hai aur kis jagah merge karna hai. ❤️
