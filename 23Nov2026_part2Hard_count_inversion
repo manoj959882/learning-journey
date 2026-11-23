@@ -1,0 +1,464 @@
+problem: LeetCode 493 – Reverse Pairs⁠￼
+
+Problem ke according, humein aise pairs (i, j) count karne hain jahan:
+
+i < j
+
+AND
+
+arri > 2 \times arrj
+
+Dono conditions true honi chahiye.
+
+Example 1
+
+int[] nums = {1, 3, 2, 3, 1};
+
+Humein check karna hai ki kaunse pairs condition satisfy karte hain.
+
+Pair	Check	Reverse pair?
+(1, 3)	1 > 6	No
+(3, 1)	3 > 2	Yes
+(3, 1)	3 > 2	Yes
+(3, 1)	3 > 2	Yes
+(2, 1)	2 > 2	No
+
+Dhyan do: yahan (3,1) teen alag index combinations se aa raha hai.
+
+Input
+
+[1, 3, 2, 3, 1]
+
+Valid index pairs
+
+* (1, 4) → 3 > 2
+* (2, 4) → 2 > 2? No, invalid
+* (3, 4) → 3 > 2
+* (0, 4) → 1 > 2? No, invalid
+    Actual valid index pairs
+    2
+    Answer = 2
+
+Ek correction: Upar wale Example 1 mein valid pairs sirf (1,4) aur (3,4) hain. Isliye official answer 2 hai. Official LeetCode examples aur constraints bhi isi definition ko confirm karte hain. LeetCode
+
+Part 2. First-time learner kaise soche?
+
+Aapko sabse pehle brute force approach sochni chahiye.
+
+Khud se 3 questions poochho:
+
+* Mujhe kya find karna hai? Valid pairs ka count.
+* Pair valid kab hoga? Jab i < j aur nums[i] > 2 * nums[j].
+* Har possible pair kaise check karunga? Two nested loops se.
+
+Step 1: Brute Force Java code
+
+class Solution {
+    public int reversePairs(int[] nums) {
+        int count = 0;
+        // Select first element
+        for (int i = 0; i < nums.length; i++) {
+            // Select element from its right side
+            for (int j = i + 1; j < nums.length; j++) {
+                // Check reverse pair condition
+                if ((long) nums[i] > 2L * nums[j]) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+}
+
+Har line ke peeche thinking:
+
+Code	Main kaise sochunga?
+int count = 0	Mujhe valid pairs count karne hain.
+int i = 0	Pehla element select karna hai.
+int j = i + 1	Pair mein second index first se aage hona chahiye.
+nums[i] > 2L * nums[j]	Problem ki condition check karni hai.
+count++	Valid pair mila, count increase karo.
+
+2L kyun likha?
+
+LeetCode par numbers 32-bit integer range mein ho sakte hain. Multiplication 2 * nums[j] karne par integer overflow ho sakta hai. 2L multiplication ko long mein karata hai. LeetCode +1
+
+Problem: Time complexity hai. Array mein 50,000 elements tak ho sakte hain. Isliye brute force efficient nahi hai.
+
+Ab hum sochenge: Kya Merge Sort se comparisons kam kar sakte hain?
+
+Part 3. Merge Sort se optimisation kaise sochen?
+
+Yahan ek bahut important observation hai.
+
+Suppose mere paas do sorted arrays hain:
+
+Left half
+
+4, 8
+
+Right half
+
+1, 2
+
+Ab humein cross reverse pairs find karne hain.
+
+Left ke 4 ko Right ke elements ke saath check karo:
+
+Check	Result
+4 > 2 × 1	True
+4 > 2 × 2	False
+
+4 se ek reverse pair mila.
+
+Ab left ka 8 check karo:
+
+Check	Result
+8 > 2 × 1	True
+8 > 2 × 2	True
+
+8 se do reverse pairs mile.
+
+Total:
+
+1+2=3
+
+Ab ek important observation:
+
+Left array sorted hai aur right array bhi sorted hai.
+
+Jab left element badhta hai, toh uske liye right array ke aur elements condition satisfy kar sakte hain.
+
+Isliye hum right pointer ko baar-baar zero par reset nahi karenge.
+
+Ek hi pointer ko aage move karte rahenge.
+
+Yahi optimisation hai!
+
+Part 4. Visualise the pointer movement
+
+Left = 4, 8 | Right = 1, 2
+
+Step 3 of 3
+
+Pointer demonstration
+
+Left array
+
+4
+
+8
+
+Right array
+
+1
+
+2
+
+Current comparison
+
+8 > 2 × 2
+
+8 > 2 × 2. True. Right pointer reaches the end. Both right values qualify.
+
+Previous
+
+Count: 3
+
+Next
+
+Dhyan do: is example mein left pointer ke liye right pointer ko aage move karna hai, peeche nahi.
+
+Part 5. Ab actual formula samjho
+
+Suppose:
+
+Left  = [4, 8, 10]
+Right = [1, 2, 3]
+
+Ab hum left ke har element ke liye right side mein valid elements count karenge.
+
+Left element	Valid right elements	Count
+4	1	1
+8	1, 2, 3	3
+10	1, 2, 3	3
+
+Total:
+
+1+3+3=7
+
+Ab formula kya hoga?
+
+Right array ka starting index mid + 1 hai.
+
+Agar right pointer right position par pahunch gaya, toh usse pehle ke saare right elements valid hain.
+
+Therefore:
+
+\boxed{count = right-(mid+1)}
+
+Ye Count Inversions se thoda different hai.
+
+Count Inversions mein hum left ke remaining elements count kar rahe the.
+
+Reverse Pairs ke is version mein hum har left element ke liye right ke qualifying elements count kar rahe hain.
+
+Important: Is formula ki wajah se humein mid - left + 1 nahi likhna hai. Yahan count right side ke qualifying elements ka hai.
+
+Part 6. Ab Java mein code kaise likhna hai?
+
+Yahan ek important decision lena hai.
+
+Count Inversions mein hum merge karte waqt hi counting kar rahe the.
+
+Lekin Reverse Pairs mein hum counting aur merging ko separate rakhenge.
+
+Kyun?
+
+Kyunki Reverse Pairs ki condition alag hai:
+
+nums[left] > 2L * nums[right]
+
+Jabki sorting ke liye normal comparison chahiye:
+
+nums[left] <= nums[right]
+
+Dono ka kaam alag hai.
+
+Isliye hum pehle cross pairs count karenge, phir normal Merge Sort se arrays merge karenge.
+
+Step 1. LeetCode method signature
+
+LeetCode par aapko ye method implement karna hai:
+
+class Solution {
+    public int reversePairs(int[] nums) {
+        return mergeSort(nums, 0, nums.length - 1);
+    }
+}
+
+Thinking:
+
+* Mujhe input array mil gaya.
+* Mujhe poore array ka reverse pair count chahiye.
+* Isliye Merge Sort ko index 0 se last index tak call karunga.
+
+Step 2. Merge Sort method
+
+private int mergeSort(int[] nums, int low, int high) {
+    // Base case
+    if (low >= high) {
+        return 0;
+    }
+    // Find middle
+    int mid = low + (high - low) / 2;
+    // Count reverse pairs in left half
+    int count = mergeSort(nums, low, mid);
+    // Count reverse pairs in right half
+    count += mergeSort(nums, mid + 1, high);
+    // Count cross reverse pairs
+    count += countPairs(nums, low, mid, high);
+    // Merge both sorted halves
+    merge(nums, low, mid, high);
+    return count;
+}
+
+Ab samjho is method ka flow:
+
+mergeSort(nums, low, high)
+
+Divide into left and right
+
+Left count
+
+Right count
+
+countPairs()
+
+Count cross reverse pairs
+
+merge()
+
+Sort both halves
+
+Return total count
+
+Step 3. countPairs() method
+
+Ab sabse important method.
+
+Aapko yaad hai:
+
+Left  = [4, 8, 10]
+Right = [1, 2, 3]
+
+Hum har left element ke liye right side ke qualifying elements count karenge.
+
+Code:
+
+private int countPairs(int[] nums, int low, int mid, int high) {
+    int right = mid + 1;
+    int count = 0;
+    for (int left = low; left <= mid; left++) {
+        while (right <= high &&
+               (long) nums[left] > 2L * nums[right]) {
+            right++;
+        }
+        count += right - (mid + 1);
+    }
+    return count;
+}
+
+Har line ki thinking:
+
+Code	Why are we writing it?
+int right = mid + 1	Right sorted half ke first element se start karna hai.
+int count = 0	Valid cross pairs store karne hain.
+left = low	Left half ka first element select karna hai.
+right <= high	Right half mein element available hona chahiye.
+nums[left] > 2L * nums[right]	Reverse pair condition check karni hai.
+right++	Current right element valid hai, next element check karo.
+right - (mid + 1)	Right half ke total qualifying elements count karo.
+return count	Cross pairs ka count return karo.
+
+Ek baat yaad rakho: right ko har left element ke liye reset nahi karte. Kyunki dono halves sorted hain aur left elements ascending order mein process ho rahe hain. Isliye pointer sirf aage move karega.
+
+Step 4. Merge method
+
+Counting complete ho gayi.
+
+Ab dono halves ko normally sort karna hai.
+
+private void merge(int[] nums, int low, int mid, int high) {
+    int left = low;
+    int right = mid + 1;
+    int[] temp = new int[high - low + 1];
+    int index = 0;
+    while (left <= mid && right <= high) {
+        if (nums[left] <= nums[right]) {
+            temp[index] = nums[left];
+            left++;
+        } else {
+            temp[index] = nums[right];
+            right++;
+        }
+        index++;
+    }
+    while (left <= mid) {
+        temp[index++] = nums[left++];
+    }
+    while (right <= high) {
+        temp[index++] = nums[right++];
+    }
+    for (int i = 0; i < temp.length; i++) {
+        nums[low + i] = temp[i];
+    }
+}
+
+Notice:
+
+Yahan 2 * nums[right] nahi likha.
+
+Kyunki yahan hum reverse pairs count nahi kar rahe. Hum sirf array sort kar rahe hain.
+
+Part 7. Complete LeetCode Java solution
+
+Ab saare methods combine kar do.
+
+class Solution {
+    public int reversePairs(int[] nums) {
+        return mergeSort(nums, 0, nums.length - 1);
+    }
+    // Divide the array and count reverse pairs
+    private int mergeSort(int[] nums, int low, int high) {
+        // Base case
+        if (low >= high) {
+            return 0;
+        }
+        // Find middle index
+        int mid = low + (high - low) / 2;
+        // Count pairs in left half
+        int count = mergeSort(nums, low, mid);
+        // Count pairs in right half
+        count += mergeSort(nums, mid + 1, high);
+        // Count pairs across both halves
+        count += countPairs(nums, low, mid, high);
+        // Sort and merge both halves
+        merge(nums, low, mid, high);
+        return count;
+    }
+    // Count cross reverse pairs
+    private int countPairs(int[] nums, int low, int mid, int high) {
+        int right = mid + 1;
+        int count = 0;
+        // Traverse left half
+        for (int left = low; left <= mid; left++) {
+            // Find valid elements in right half
+            while (right <= high &&
+                   (long) nums[left] > 2L * nums[right]) {
+                right++;
+            }
+            // Count qualifying elements
+            count += right - (mid + 1);
+        }
+        return count;
+    }
+    // Merge two sorted halves
+    private void merge(int[] nums, int low, int mid, int high) {
+        int left = low;
+        int right = mid + 1;
+        int[] temp = new int[high - low + 1];
+        int index = 0;
+        // Compare and copy smaller elements
+        while (left <= mid && right <= high) {
+            if (nums[left] <= nums[right]) {
+                temp[index] = nums[left];
+                left++;
+            } else {
+                temp[index] = nums[right];
+                right++;
+            }
+            index++;
+        }
+        // Copy remaining left elements
+        while (left <= mid) {
+            temp[index++] = nums[left++];
+        }
+        // Copy remaining right elements
+        while (right <= high) {
+            temp[index++] = nums[right++];
+        }
+        // Copy sorted elements into original array
+        for (int i = 0; i < temp.length; i++) {
+            nums[low + i] = temp[i];
+        }
+    }
+}
+
+Official examples:
+
+Input	Output
+[1,3,2,3,1]	2
+[2,4,3,5,1]	3
+[8,4,2,1]	3
+[1,2,3,4,5]	0
+
+Complexity:
+
+* Time:
+* Auxiliary space: , plus recursion stack.
+
+Part 8. Count Inversions vs Reverse Pairs
+
+Ye comparison aapko dono problems ke beech ka actual difference samjhayega.
+
+Concept	Count Inversions	Reverse Pairs
+Condition	arr[i] > arr[j]	arr[i] > 2 * arr[j]
+Approach	Merge Sort	Merge Sort
+Counting	During merge	Before merge
+Sorting	Normal merge	Normal merge
+Time	O(n log n)	O(n log n)
+
+Dono problems ka Divide and Conquer structure same hai.
+
+Bas counting condition aur pointer logic alag hai.
