@@ -1,0 +1,801 @@
+VIP:::::: most asked:
+
+**LeetCode 23 – Merge k Sorted Lists** hai. Aur interesting baat ye hai ki aapne jo do concepts abhi seekhe hain, un dono ka use is problem mein hoga:
+
+1. Merge Two Sorted Lists (Dummy + Current)
+2. Merge Sort (Divide and Conquer)
+
+Is problem ko samajhne ke liye hum pehle **Divide and Conquer approach** use karenge. Ye aapke current learning sequence ke liye perfect hai.
+
+# **1. Problem ko samjho**
+
+[LeetCode 23 – Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/description/?utm_source=chatgpt.com)
+
+Humein ek array diya gaya hai jismein multiple sorted Linked Lists hain.
+
+Example:
+
+```
+lists = [
+    1 -> 4 -> 5,
+    1 -> 3 -> 4,
+    2 -> 6
+]
+```
+
+Humein in sabhi Linked Lists ko merge karke ek sorted Linked List banani hai.
+
+Expected output:
+
+```
+1 -> 1 -> 2 -> 3 -> 4 -> 4 -> 5 -> 6 -> null
+```
+
+**YouTube commentary:**
+
+"Hello friends! Welcome back to the channel.
+
+Today we are going to solve a very interesting Linked List problem.
+
+The name of this problem is Merge K Sorted Lists.
+
+We are given multiple sorted linked lists.
+
+Our task is to combine all these linked lists into one sorted linked list.
+
+Let's understand how we can solve this problem efficiently."
+
+## **2. First, think about the approach**
+
+Suppose we have three sorted Linked Lists:
+
+**List 1**
+
+# **1**
+
+# **4**
+
+# **5**
+
+**List 2**
+
+# **1**
+
+# **3**
+
+# **4**
+
+**List 3**
+
+# **2**
+
+# **6**
+
+"Now, how can we merge three lists?
+
+We already know how to merge two sorted linked lists.
+
+So why not use the same logic multiple times?"
+
+There are different approaches:
+
+| Approach                  | Time complexity     |
+| ------------------------- | ------------------- |
+| Brute Force               | O(N log N)          |
+| Merge one by one          | O(N × k) worst case |
+| Divide and Conquer        | O(N log k)          |
+| Priority Queue (Min Heap) | O(N log k)          |
+
+Here, N is the total number of nodes and k is the number of linked lists.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://leetcode.com\&sz=32)
+
+LeetCode+1
+
+
+
+**We will learn Divide and Conquer first.**
+
+# **3. Divide and Conquer – Main idea**
+
+Remember Merge Sort?
+
+We divide a big problem into smaller problems, solve them, and merge the results.
+
+We will do exactly the same thing here.
+
+Initially:
+
+```
+List 1: 1 -> 4 -> 5
+
+List 2: 1 -> 3 -> 4
+
+List 3: 2 -> 6
+```
+
+We divide the array of lists into two groups:
+
+```
+             [List 1, List 2, List 3]
+                   /          \
+             [List 1, List 2] [List 3]
+```
+
+Now divide again:
+
+```
+          [List 1, List 2]
+             /       \
+         [List 1]  [List 2]
+```
+
+Now every group contains just one linked list.
+
+We start merging from the bottom.
+
+## **4. Visualize the complete merging process**
+
+**Step 1: Merge List 1 and List 2**
+
+List 1
+
+**1**
+
+**4**
+
+**5**
+
+List 2
+
+**1**
+
+**3**
+
+**4**
+
+Merged List A
+
+**1**
+
+**1**
+
+**3**
+
+**4**
+
+**4**
+
+**5**
+
+**Step 2: Merge List A with List 3**
+
+Merged List A
+
+**1**
+
+**1**
+
+**3**
+
+**4**
+
+**4**
+
+**5**
+
+List 3
+
+**2**
+
+**6**
+
+Final Sorted Linked List
+
+## **1**
+
+## **1**
+
+## **2**
+
+## **3**
+
+## **4**
+
+## **4**
+
+## **5**
+
+## **6**
+
+"Look carefully.
+
+First, we merge List 1 and List 2.
+
+Then we merge their result with List 3.
+
+Finally, we get one sorted linked list.
+
+This is the Divide and Conquer approach."
+
+# **5. Ab Java code kaise likhne ke baare mein sochein?**
+
+Ab hum code likhne se pehle problem ko three smaller tasks mein divide karenge.
+
+**Task 1:** Array mein kitni Linked Lists hain, unka middle find karna.
+
+**Task 2:** Left aur right groups ko recursively merge karna.
+
+**Task 3:** Do sorted Linked Lists ko merge karna.
+
+Iske liye hum do methods banayenge:
+
+```
+mergeKLists()
+mergeTwoLists()
+```
+
+Aur ek helper method:
+
+```
+mergeRange()
+```
+
+### **First method: mergeKLists()**
+
+```
+public ListNode mergeKLists(ListNode[] lists) {
+
+    if (lists == null || lists.length == 0) {
+        return null;
+    }
+
+    return mergeRange(lists, 0, lists.length - 1);
+}
+```
+
+**Why?**
+
+"First, we check whether the array is empty.
+
+If there are no linked lists, we return null.
+
+Otherwise, we pass the complete range of the array to our recursive method."
+
+For our example:
+
+```
+left = 0;
+right = 2;
+```
+
+Because we have three linked lists.
+
+### **Second method: mergeRange()**
+
+Ab yahan Merge Sort wali thinking use hogi.
+
+```
+public ListNode mergeRange(
+    ListNode[] lists, int left, int right) {
+
+    if (left == right) {
+        return lists[left];
+    }
+
+    int mid = left + (right - left) / 2;
+
+    ListNode leftList =
+        mergeRange(lists, left, mid);
+
+    ListNode rightList =
+        mergeRange(lists, mid + 1, right);
+
+    return mergeTwoLists(leftList, rightList);
+}
+```
+
+**YouTube commentary:**
+
+"Now we create our recursive method.
+
+It takes three parameters:
+
+- The array of linked lists.
+- The starting index.
+- The ending index.
+
+First, we check our base condition.
+
+If left equals right, it means we have only one linked list.
+
+There is nothing to divide further.
+
+So we simply return that linked list.
+
+Otherwise, we find the middle index.
+
+Then we recursively process the left half and the right half.
+
+Finally, we merge both sorted linked lists."
+
+### **Understand the recursion with our example**
+
+Initially:
+
+```
+mergeRange(lists, 0, 2);
+```
+
+Middle:
+
+```
+mid = 1;
+```
+
+So the recursion becomes:
+
+```
+mergeRange(0, 2)
+       |
+       |-- mergeRange(0, 1)
+       |       |
+       |       |-- mergeRange(0, 0)
+       |       |
+       |       |-- mergeRange(1, 1)
+       |
+       |-- mergeRange(2, 2)
+```
+
+The base cases return the original lists. Then the recursive calls merge them while returning back up the recursion tree.
+
+# **6. Third method: Merge Two Sorted Lists**
+
+Yahan aapka previous concept kaam aayega!
+
+Remember:
+
+```
+ListNode dummy = new ListNode(0);
+ListNode current = dummy;
+```
+
+We will use exactly the same technique.
+
+```
+public ListNode mergeTwoLists(
+    ListNode list1, ListNode list2) {
+
+    ListNode dummy = new ListNode(0);
+    ListNode current = dummy;
+
+    while (list1 != null && list2 != null) {
+
+        if (list1.val <= list2.val) {
+
+            current.next = list1;
+            list1 = list1.next;
+
+        } else {
+
+            current.next = list2;
+            list2 = list2.next;
+        }
+
+        current = current.next;
+    }
+
+    if (list1 != null) {
+        current.next = list1;
+    } else {
+        current.next = list2;
+    }
+
+    return dummy.next;
+}
+```
+
+**YouTube commentary:**
+
+"We already know how to merge two sorted linked lists.
+
+We create a dummy node and a current pointer.
+
+We compare the values of both lists.
+
+The smaller node is connected to our result list.
+
+Then we move the corresponding list pointer and current pointer forward.
+
+When one list becomes empty, we connect the remaining part of the other list.
+
+Finally, we return dummy.next."
+
+# **7. Complete Java Code – LeetCode 23**
+
+Ab teeno methods ko combine kar dete hain.
+
+```
+
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) {
+ *         this.val = val;
+ *         this.next = next;
+ *     }
+ * }
+ */
+
+class Solution {
+
+    // Step 1: Entry point
+    public ListNode mergeKLists(ListNode[] lists) {
+
+        // If there are no lists
+        if (lists == null || lists.length == 0) {
+            return null;
+        }
+
+        // Merge all lists using Divide and Conquer
+        return mergeRange(lists, 0, lists.length - 1);
+    }
+
+
+    // Step 2: Divide the array of lists
+    public ListNode mergeRange(
+        ListNode[] lists, int left, int right) {
+
+        // Base condition: only one list remains
+        if (left == right) {
+            return lists[left];
+        }
+
+        // Find middle
+        int mid = left + (right - left) / 2;
+
+        // Recursively merge left group
+        ListNode leftList =
+            mergeRange(lists, left, mid);
+
+        // Recursively merge right group
+        ListNode rightList =
+            mergeRange(lists, mid + 1, right);
+
+        // Merge the two sorted linked lists
+        return mergeTwoLists(leftList, rightList);
+    }
+
+
+    // Step 3: Merge two sorted linked lists
+    public ListNode mergeTwoLists(
+        ListNode list1, ListNode list2) {
+
+        // Dummy node to build the result
+        ListNode dummy = new ListNode(0);
+
+        // Pointer to the last node of result
+        ListNode current = dummy;
+
+        // Compare both lists
+        while (list1 != null && list2 != null) {
+
+            if (list1.val <= list2.val) {
+
+                // Attach the smaller node from list1
+                current.next = list1;
+
+                // Move list1 forward
+                list1 = list1.next;
+
+            } else {
+
+                // Attach the smaller node from list2
+                current.next = list2;
+
+                // Move list2 forward
+                list2 = list2.next;
+            }
+
+            // Move current to the newly attached node
+            current = current.next;
+        }
+
+        // Attach remaining nodes
+        if (list1 != null) {
+            current.next = list1;
+        } else {
+            current.next = list2;
+        }
+
+        // Return the actual merged list
+        return dummy.next;
+    }
+}
+
+```
+
+# **8. Complete Dry Run – How recursion actually works**
+
+Let's trace the execution.
+
+Input:
+
+```
+List 1 = 1 -> 4 -> 5
+List 2 = 1 -> 3 -> 4
+List 3 = 2 -> 6
+```
+
+### **First recursive call**
+
+```
+mergeRange(lists, 0, 2);
+```
+
+Middle:
+
+```
+mid = 1;
+```
+
+Now we process left and right groups.
+
+### **Left group**
+
+```
+mergeRange(lists, 0, 1);
+```
+
+It divides again:
+
+```
+List 1       List 2
+  |             |
+  v             v
+[1,4,5]       [1,3,4]
+```
+
+Both calls reach their base condition and return their respective lists.
+
+Now:
+
+```
+mergeTwoLists(list1, list2);
+```
+
+Result:
+
+```
+1 -> 1 -> 3 -> 4 -> 4 -> 5
+```
+
+### **Right group**
+
+```
+mergeRange(lists, 2, 2);
+```
+
+Here:
+
+```
+left == right
+```
+
+So it directly returns:
+
+```
+2 -> 6
+```
+
+### **Final merge**
+
+Now our recursive method has two sorted lists:
+
+```
+Left:
+
+1 -> 1 -> 3 -> 4 -> 4 -> 5
+
+Right:
+
+2 -> 6
+```
+
+We call:
+
+```
+mergeTwoLists(leftList, rightList);
+```
+
+Final result:
+
+```
+1 -> 1 -> 2 -> 3 -> 4 -> 4 -> 5 -> 6 -> null
+```
+
+Problem solved!
+
+# **9. Time and Space Complexity**
+
+Let:
+
+- `k` = Number of linked lists.
+- `N` = Total number of nodes across all lists.
+
+| Complexity      | Result                   |
+| --------------- | ------------------------ |
+| Time            | O(N log k)               |
+| Auxiliary space | O(log k) recursion stack |
+
+Why O(N log k)?
+
+- Each level merges all N nodes in total.
+- The number of levels is approximately log k.
+- Therefore, total time is O(N log k).
+
+We reuse the existing linked list nodes; we don't create a new node for every element.
+
+# **10. One more approach: Priority Queue (Min Heap)**
+
+LeetCode 23 also has another very important approach: Min Heap.
+
+Imagine we have three lists:
+
+```
+List 1: 1 -> 4 -> 5
+List 2: 1 -> 3 -> 4
+List 3: 2 -> 6
+```
+
+Instead of merging lists in pairs, we keep their current head nodes in a Min Heap.
+
+**Initially, heap contains**
+
+# **1**
+
+List 1
+
+# **1**
+
+List 2
+
+# **2**
+
+List 3
+
+**How it works**
+
+1. Remove the smallest node from the heap.
+2. Attach it to the result list.
+3. Insert its next node into the heap, if available.
+4. Repeat until the heap becomes empty.
+
+Java Min Heap solution:
+
+```
+
+import java.util.PriorityQueue;
+
+class Solution {
+
+    public ListNode mergeKLists(ListNode[] lists) {
+
+        PriorityQueue<ListNode> pq =
+            new PriorityQueue<>(
+                (a, b) -> Integer.compare(a.val, b.val)
+            );
+
+        // Add the head of every non-empty list
+        for (ListNode head : lists) {
+
+            if (head != null) {
+                pq.offer(head);
+            }
+        }
+
+        ListNode dummy = new ListNode(0);
+        ListNode current = dummy;
+
+        while (!pq.isEmpty()) {
+
+            // Get the smallest node
+            ListNode node = pq.poll();
+
+            // Attach it to result
+            current.next = node;
+            current = current.next;
+
+            // Add its next node to the heap
+            if (node.next != null) {
+                pq.offer(node.next);
+            }
+        }
+
+        return dummy.next;
+    }
+}
+
+```
+
+Complexity:
+
+- Time: O(N log k)
+- Auxiliary space: O(k)
+
+[image](https://www.google.com/s2/favicons?domain=https://leetcode.doocs.org\&sz=32)
+
+LeetCode Wiki+1
+
+# **11. What should you learn first?**
+
+Since you are learning Merge Sort and Linked List concepts, I recommend this sequence:
+
+## **Your Linked List learning sequence**
+
+1. Foundation
+
+   **Merge Two Sorted Lists – LeetCode 21**
+
+   Dummy, current, pointer movement.
+2. Foundation
+
+   **Sort List – LeetCode 148**
+
+   Slow/fast pointers, splitting, recursive Merge Sort.
+3. Current problem
+
+   **Merge K Sorted Lists – LeetCode 23**
+
+   Divide and Conquer + merging multiple lists.
+4. Advanced
+
+   **Merge K Sorted Lists using Priority Queue**
+
+   Min Heap and efficient minimum selection.
+
+## **12. Test your understanding**
+
+**Knowledge check**
+
+0/4 answered
+
+**1. Why do we use mergeRange(lists, left, right)?**
+
+To divide the array of linked-list heads into groups
+
+To reverse every linked list
+
+To sort the values using an array
+
+**2. What happens when left == right?**
+
+We merge two lists
+
+We return the single linked list directly
+
+We return null
+
+**3. Which method actually merges two sorted linked lists?**
+
+mergeKLists()
+
+mergeRange()
+
+mergeTwoLists()
+
+**4. What is the time complexity of Divide and Conquer?**
+
+O(N × k)
+
+O(N log k)
+
+O(N²)
+
+Submit answers
+
+**My biggest recommendation:** Pehle Divide and Conquer wala solution khud likho. Ismein aapka LeetCode 21 ka `dummy + current` aur Merge Sort ka recursion dono test honge. Uske baad Min Heap approach seekhna. Yahi actual problem-solving skill develop karega! 💪
