@@ -1,0 +1,613 @@
+Bilkul! 🔥 Ye problem **LeetCode 315 – Count of Smaller Numbers After Self** hai.
+
+Ye Reverse Pairs ke baad practice karne ke liye bahut achha problem hai, kyunki ismein bhi hum **Merge Sort + Two Pointers** use karenge.
+
+Lekin ek important difference hai:
+
+- Reverse Pairs mein hum count kar rahe the: `nums[i] > 2 * nums[j]`
+- Is problem mein hum count karenge: `nums[j] < nums[i]`, where `j > i`.
+
+Main ise aapke Merge Sort wale teaching style mein samjhaunga: pehle problem, phir brute force, phir visual dry run, phir optimized Java code aur har line ka reason.
+
+# **1. Problem ko samjho**
+
+[LeetCode 315 – Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/description/?utm_source=chatgpt.com)
+
+Humein ek integer array diya gaya hai.
+
+Har element ke liye count karna hai ki uske right side mein kitne elements usse smaller hain.
+
+### **Example 1**
+
+```
+nums = [5, 2, 6, 1]
+```
+
+Let's understand each element.
+
+**Element 5:**
+
+Right side:
+
+```
+[2, 6, 1]
+```
+
+5 se smaller numbers: 2 and 1.
+
+Count = 2
+
+**Element 2:**
+
+Right side:
+
+```
+[6, 1]
+```
+
+2 se smaller number: 1.
+
+Count = 1
+
+**Element 6:**
+
+Right side:
+
+```
+[1]
+```
+
+6 se smaller number: 1.
+
+Count = 1
+
+**Element 1:**
+
+Right side empty hai.
+
+Count = 0
+
+**Original array**
+
+# **5**
+
+# **2**
+
+# **6**
+
+# **1**
+
+**Smaller elements on the right**
+
+| Element | Smaller elements | Count |
+| ------- | ---------------- | ----- |
+| 5       | 2, 1             | 2     |
+| 2       | 1                | 1     |
+| 6       | 1                | 1     |
+| 1       | None             | 0     |
+
+**Expected output**
+
+# **2**
+
+# **1**
+
+# **1**
+
+# **0**
+
+Answer: [2, 1, 1, 0]
+
+**YouTube commentary:**
+
+"Hello friends! Welcome back to the channel.
+
+Today we are going to solve another interesting array problem.
+
+The name of this problem is Count of Smaller Numbers After Self.
+
+Our task is to find how many smaller elements exist on the right side of every element.
+
+Let's understand this with an example."
+
+# **2. Brute Force Approach**
+
+Pehle khud se socho ki hum ise kaise solve karenge.
+
+Agar humein har element ke right side mein smaller elements count karne hain, toh hum two loops use kar sakte hain.
+
+```
+class Solution {
+    public List<Integer> countSmaller(int[] nums) {
+
+        List<Integer> result = new ArrayList<>();
+
+        for (int i = 0; i < nums.length; i++) {
+
+            int count = 0;
+
+            for (int j = i + 1; j < nums.length; j++) {
+
+                if (nums[j] < nums[i]) {
+                    count++;
+                }
+            }
+
+            result.add(count);
+        }
+
+        return result;
+    }
+}
+```
+
+Complexity:
+
+- Time: \\(O(n^2)\\)
+- Auxiliary Space: \\(O(1)\\), excluding output.
+
+
+
+# **3. Optimized Approach – Merge Sort**
+
+O(n log n)
+
+Ab hum Merge Sort use karenge.
+
+Lekin ek important difference hai.
+
+Normal Merge Sort mein hum sirf values sort karte hain.
+
+Is problem mein humein sorting ke saath original positions bhi yaad rakhni hain.
+
+**Why?**
+
+Maan lo:
+
+```
+nums = [5, 2, 6, 1]
+```
+
+Agar hum ise sort kar dein:
+
+```
+[1, 2, 5, 6]
+```
+
+Toh humein kaise pata chalega ki 5 original array mein kis position par tha?
+
+Isliye hum ek extra array banayenge:
+
+```
+int[] indices = {0, 1, 2, 3};
+```
+
+Har index apne original element ko represent karega.
+
+**Original array**
+
+# **5**
+
+# **2**
+
+# **6**
+
+# **1**
+
+**Original indices**
+
+## **0**
+
+## **1**
+
+## **2**
+
+## **3**
+
+Index 0 represents 5, index 1 represents 2, index 2 represents 6, and index 3 represents 1.
+
+Our job is to sort the `indices` array according to the values in `nums`, without losing the original positions.
+
+## **4. Divide the array**
+
+Original:
+
+```
+nums = [5, 2, 6, 1]
+```
+
+Divide:
+
+```
+             [5, 2, 6, 1]
+               /      \
+           [5, 2]    [6, 1]
+            /  \      /  \
+          [5]  [2]  [6]  [1]
+```
+
+Now merge them in sorted order.
+
+```
+[5] + [2]  -> [2, 5]
+
+[6] + [1]  -> [1, 6]
+```
+
+Lekin yaad rakho, hum indices sort kar rahe hain, values nahi.
+
+After first merging:
+
+```
+Left:  [2, 5]
+Right: [1, 6]
+```
+
+Their original indices are:
+
+```
+Left indices:  [1, 0]
+Right indices: [3, 2]
+```
+
+# **5. The Most Important Logic – Counting During Merge**
+
+Yahi is problem ka heart hai.
+
+Let's merge:
+
+```
+Left  = [2, 5]
+Right = [1, 6]
+```
+
+**Step 1: Compare 2 and 1**
+
+1 is smaller than 2.
+
+So we take 1 from the right half.
+
+```
+Right element selected: 1
+```
+
+Now we know that one smaller element exists on the right side of original element 2.
+
+But we don't update the count immediately. We maintain a variable:
+
+```
+int rightCount = 0;
+```
+
+Whenever we take an element from the right half first, we increase it.
+
+```
+rightCount++;
+```
+
+Now:
+
+```
+rightCount = 1;
+```
+
+**Step 2: Compare 2 and 6**
+
+2 is smaller than 6.
+
+We select 2 from the left half.
+
+Now, one right-side element has already been placed before 2.
+
+So:
+
+```
+count[1] += rightCount;
+```
+
+That means:
+
+```
+count[1] = 1;
+```
+
+**Step 3: Compare 5 and 6**
+
+5 is smaller than 6.
+
+We select 5 from the left half.
+
+Again, one element from the right half was smaller than 5.
+
+So:
+
+```
+count[0] += rightCount;
+```
+
+Now:
+
+```
+count[0] = 1;
+```
+
+Final merge:
+
+```
+[1, 2, 5, 6]
+```
+
+And we have counted one smaller element for both 2 and 5 at this merge level.
+
+**Visual merge**
+
+**Left half**
+
+**2**
+
+**5**
+
+**Right half**
+
+**1**
+
+**6**
+
+**Selection order**
+
+1. 1 selected from right → `rightCount = 1`
+2. 2 selected from left → `count[1] += 1`
+3. 5 selected from left → `count[0] += 1`
+4. 6 selected from right → no additional count
+
+Sorted: [1, 2, 5, 6]
+
+**Important difference from Reverse Pairs:**
+
+In Reverse Pairs, we counted using a separate `countPairs()` method before merging.
+
+In this problem, we can count while merging itself.
+
+Why? Because whenever a right-half element is selected before a left-half element, it is smaller than that left element and originally belongs to its right side.
+
+That is the key insight.
+
+# **6. Complete Java Code With Every Step Explained**
+
+Now let's convert our thinking into Java code.
+
+The code has three main methods:
+
+1. `countSmaller()` – initializes arrays.
+2. `mergeSort()` – divides the array recursively.
+3. `merge()` – sorts indices and counts smaller elements.
+
+```
+
+import java.util.*;
+
+class Solution {
+
+    public List<Integer> countSmaller(int[] nums) {
+
+        int n = nums.length;
+
+        // Stores the original indices
+        int[] indices = new int[n];
+
+        // Temporary array for merging indices
+        int[] temp = new int[n];
+
+        // Stores the answer for each original index
+        int[] count = new int[n];
+
+        // Initialize indices: 0, 1, 2, 3...
+        for (int i = 0; i < n; i++) {
+            indices[i] = i;
+        }
+
+        // Apply Merge Sort
+        mergeSort(nums, indices, temp, count, 0, n - 1);
+
+        // Convert int[] into List<Integer>
+        List<Integer> result = new ArrayList<>();
+
+        for (int value : count) {
+            result.add(value);
+        }
+
+        return result;
+    }
+
+    public void mergeSort(int[] nums, int[] indices,
+                          int[] temp, int[] count,
+                          int start, int end) {
+
+        // Base condition
+        if (start >= end) {
+            return;
+        }
+
+        // Find middle
+        int mid = start + (end - start) / 2;
+
+        // Sort left half
+        mergeSort(nums, indices, temp, count,
+                  start, mid);
+
+        // Sort right half
+        mergeSort(nums, indices, temp, count,
+                  mid + 1, end);
+
+        // Merge and count smaller elements
+        merge(nums, indices, temp, count,
+              start, mid, end);
+    }
+
+    public void merge(int[] nums, int[] indices,
+                      int[] temp, int[] count,
+                      int start, int mid, int end) {
+
+        int i = start;
+        int j = mid + 1;
+        int k = start;
+
+        // Number of smaller elements already
+        // selected from the right half
+        int rightCount = 0;
+
+        while (i <= mid && j <= end) {
+
+            // Left element is smaller or equal
+            if (nums[indices[i]] <= nums[indices[j]]) {
+
+                // Add smaller right-side elements
+                count[indices[i]] += rightCount;
+
+                // Copy left index into temp
+                temp[k++] = indices[i++];
+
+            } else {
+
+                // Right element is smaller
+                rightCount++;
+
+                // Copy right index into temp
+                temp[k++] = indices[j++];
+            }
+        }
+
+        // Copy remaining left elements
+        while (i <= mid) {
+
+            count[indices[i]] += rightCount;
+
+            temp[k++] = indices[i++];
+        }
+
+        // Copy remaining right elements
+        while (j <= end) {
+
+            temp[k++] = indices[j++];
+        }
+
+        // Copy sorted indices back
+        for (int x = start; x <= end; x++) {
+
+            indices[x] = temp[x];
+        }
+    }
+}
+
+```
+
+# **7. Complete dry run – Final answer**
+
+Input:
+
+```
+nums = [5, 2, 6, 1]
+```
+
+Let's see how the count array changes.
+
+| Original index | Element | Count |
+| -------------- | ------- | ----- |
+| 0              | 5       | 2     |
+| 1              | 2       | 1     |
+| 2              | 6       | 1     |
+| 3              | 1       | 0     |
+
+Final result:
+
+```
+[2, 1, 1, 0]
+```
+
+Notice that the indices array becomes sorted according to the original values:
+
+```
+[3, 1, 0, 2]
+```
+
+Because:
+
+```
+nums[3] = 1
+nums[1] = 2
+nums[0] = 5
+nums[2] = 6
+```
+
+Original `nums` array remains unchanged.
+
+# **8. Time and Space Complexity**
+
+| Complexity      | Value                       |
+| --------------- | --------------------------- |
+| Time            | O(n log n)                  |
+| Auxiliary Space | O(n)                        |
+| Technique       | Merge Sort + Index Tracking |
+
+# **9. How this problem is different from Reverse Pairs**
+
+This comparison is very important for your DSA preparation.
+
+| Feature        | Reverse Pairs            | Count Smaller After Self |
+| -------------- | ------------------------ | ------------------------ |
+| LeetCode       | 493                      | 315                      |
+| Condition      | `nums[i] > 2L * nums[j]` | `nums[i] > nums[j]`      |
+| Counting       | Separate counting pass   | During merging           |
+| Index tracking | Not necessary            | Necessary                |
+| Merge Sort     | Yes                      | Yes                      |
+| Time           | O(n log n)               | O(n log n)               |
+
+# **10. Test your understanding**
+
+I want you to try these questions before moving to the next problem.
+
+**DSA understanding check**
+
+0/4
+
+**1. Why do we create an indices array?**
+
+To remember the original positions of elements
+
+To make the array smaller
+
+To avoid recursion
+
+**2. When do we increase rightCount?**
+
+When we select an element from the left half
+
+When we select an element from the right half
+
+Every time the pointers move
+
+**3. Why do we use <= instead of < during merging?**
+
+To count equal elements as smaller
+
+To keep equal values in the left half first, so they aren't counted as smaller
+
+To reverse the array
+
+**4. Where do we store the count?**
+
+count[indices[i]]
+
+count[i] after sorting
+
+count[nums[i]]
+
+Submit answers
+
+**My suggestion:** Is problem ko solve karte waqt ek baar bina code dekhe sirf ye teen cheezein implement karne ki koshish karna:
+
+1. Original indices initialize karna.
+2. Merge ke waqt `rightCount` maintain karna.
+3. `count[indices[i]] += rightCount` ka reason explain karna.
+
+Agar aap ye teen cheezein khud derive kar lete ho, toh aapne Merge Sort ke ek important advanced pattern ko samajh liya hai.
