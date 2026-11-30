@@ -1,0 +1,1114 @@
+//is .html ka ek page bana ke run kar lena sab pata chal jayega ki ye kaise work karta hai.
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K Closest Points to Origin — Interactive Max Heap Visualizer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Smooth transitions for SVG nodes and lines */
+    .heap-node-group {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+    .heap-edge {
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .coord-point {
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Pulse glow for active node */
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.8; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Top Navigation & Header -->
+  <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i class="fa-solid fa-diagram-project text-white text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">K Closest Points to Origin</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full">LeetCode 973</span>
+          </div>
+          <p class="text-xs text-slate-400">Interactive Max Heap (Size K) Step-by-Step Visualizer</p>
+        </div>
+      </div>
+
+      <!-- Preset Examples -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-slate-400 hidden sm:inline">Examples:</span>
+        <button onclick="loadPreset(0)" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Default (K=3)
+        </button>
+        <button onclick="loadPreset(1)" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          LeetCode Ex 1 (K=1)
+        </button>
+        <button onclick="loadPreset(2)" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          LeetCode Ex 2 (K=2)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Custom Input & Playback Control Bar -->
+  <section class="bg-slate-900/50 border-b border-slate-800/80">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      
+      <!-- Custom Input Form -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-1.5 focus-within:border-indigo-500 transition">
+          <label for="pointsInput" class="text-xs font-semibold text-slate-400 mr-2 select-none">Points:</label>
+          <input id="pointsInput" type="text" value="[[3,3], [5,-1], [-2,4], [1,1], [2,-2]]"
+            class="bg-transparent text-xs sm:text-sm font-mono text-indigo-300 focus:outline-none w-56 sm:w-72"
+            placeholder="[[x1,y1], [x2,y2], ...]" />
+        </div>
+
+        <div class="flex items-center bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-1.5 focus-within:border-indigo-500 transition">
+          <label for="kInput" class="text-xs font-semibold text-slate-400 mr-2 select-none">K:</label>
+          <input id="kInput" type="number" min="1" max="15" value="3"
+            class="bg-transparent text-xs sm:text-sm font-mono text-emerald-400 font-bold focus:outline-none w-12" />
+        </div>
+
+        <button onclick="applyCustomInput()"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt"></i> Load & Reset
+        </button>
+      </div>
+
+      <!-- Step Playback Controls -->
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
+        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="btnReset" onclick="resetSteps()" title="Reset to Step 0"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+          <button id="btnPrev" onclick="prevStep()"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5">
+            <i class="fa-solid fa-backward-step"></i> Prev
+          </button>
+          <button id="btnPlay" onclick="togglePlay()"
+            class="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition flex items-center gap-1.5">
+            <i id="playIcon" class="fa-solid fa-play"></i> <span id="playText">Play</span>
+          </button>
+          <button id="btnNext" onclick="nextStep()"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5">
+            Next Step <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+
+        <!-- Speed Control & Step Counter -->
+        <div class="flex items-center gap-3 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-gauge-high text-slate-400 text-xs"></i>
+            <input id="speedSlider" type="range" min="350" max="2200" step="150" value="1200"
+              class="w-16 sm:w-20 accent-indigo-500 cursor-pointer" title="Animation Speed" />
+          </div>
+          <div class="h-4 w-[1px] bg-slate-800"></div>
+          <span id="stepCounter" class="text-xs font-mono font-semibold text-slate-300">Step 0 / 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error / Status Toast Banner -->
+    <div id="errorBanner" class="hidden max-w-[1600px] mx-auto px-4 sm:px-6 pb-3">
+      <div class="bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs px-4 py-2 rounded-xl flex items-center justify-between">
+        <span id="errorText">Invalid input!</span>
+        <button onclick="hideError()" class="text-rose-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Interactive Dashboard -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT COLUMN (7 Cols): Live Explanation + Max Heap Tree + Array View -->
+    <div class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- 1. Live Hinglish Explanation Card -->
+      <div id="explanationCard" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl relative overflow-hidden">
+        <div id="statusAccentBar" class="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500 transition-colors duration-300"></div>
+        
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="stepBadge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              START
+            </span>
+            <h2 id="stepTitle" class="text-sm sm:text-base font-bold text-white">Algorithm Shuru Karne Ke Liye Taiyaar</h2>
+          </div>
+          <div id="distancePill" class="hidden px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-xs font-mono text-amber-300">
+            d² = x² + y²
+          </div>
+        </div>
+
+        <p id="stepDescription" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Hum ek <strong class="text-indigo-400">Max Heap</strong> banayenge jiska maximum size <strong class="text-emerald-400">K</strong> hoga. Har point ki Origin (0,0) se squared distance <code class="text-amber-300 font-mono">d² = x² + y²</code> nikal kar heap mein dalenge. Jaise hi heap ka size K se bada hoga, sabse door wala point (Top) bahar nikal denge!
+        </p>
+
+        <!-- Input Points Queue Strip -->
+        <div class="mt-4 pt-3 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Input Points Queue (Ek-ek karke process honge):</span>
+            <span id="heapSizeIndicator" class="text-xs font-mono font-bold text-slate-300">Heap Size: 0 / 3</span>
+          </div>
+          <div id="pointsQueueContainer" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Dynamic Max Heap Tree Visualization -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl flex-1 flex flex-col min-h-[370px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-sitemap text-indigo-400"></i>
+              Live Max Heap Binary Tree
+            </h3>
+            <p class="text-[11px] text-slate-400">Root (Top) par hamesha <span class="text-amber-400 font-semibold">sabse badi distance (d²)</span> wala point rehta hai</p>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Root (Max d²)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span> Inserted / Compare</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Evict (Poll)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Final K</span>
+          </div>
+        </div>
+
+        <!-- SVG Canvas for Heap Tree -->
+        <div class="relative flex-1 bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden flex items-center justify-center min-h-[260px]">
+          <svg id="heapSvg" viewBox="0 0 700 320" class="w-full h-full max-h-[340px] select-none">
+            <defs>
+              <filter id="glowAmber" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+              <filter id="glowRed" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <g id="heapEdgesLayer"></g>
+            <g id="heapNodesLayer"></g>
+          </svg>
+
+          <!-- Empty State Message -->
+          <div id="emptyHeapMsg" class="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none">
+            <i class="fa-regular fa-circle-dot text-2xl mb-1.5 opacity-50"></i>
+            <span class="text-xs font-medium">Max Heap abhi khali (Empty) hai</span>
+          </div>
+        </div>
+
+        <!-- Internal Array Representation of Heap -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Heap Internal Array (Index 0 = Top):</span>
+          <div id="heapArrayContainer" class="flex flex-wrap items-center gap-1.5 min-h-[32px]">
+            <span class="text-xs font-mono text-slate-500">[ empty ]</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN (5 Cols): 2D Coordinate Graph + Java Code Sync -->
+    <div class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- 3. 2D Coordinate Plane (Origin Distance Visualization) -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-crosshairs text-emerald-400"></i>
+              2D Coordinate Plane & Origin (0,0)
+            </h3>
+            <p class="text-[11px] text-slate-400">Origin se har point ki doori (Euclidean distance) ka visual view</p>
+          </div>
+          <span id="radiusLabel" class="hidden text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Max Radius d² = 0
+          </span>
+        </div>
+
+        <div class="bg-slate-950 rounded-xl border border-slate-800/90 p-2 flex items-center justify-center">
+          <svg id="coordSvg" viewBox="0 0 420 340" class="w-full h-auto max-h-[320px] select-none">
+            <g id="coordGridLayer"></g>
+            <g id="coordRadiusLayer"></g>
+            <g id="coordLinesLayer"></g>
+            <g id="coordPointsLayer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4. Live Java PriorityQueue Code Sync -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 shadow-xl flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-brands fa-java text-amber-400 text-base"></i>
+            Java Max Heap Code Execution
+          </h3>
+          <span class="text-[11px] font-mono text-slate-400">O(N log K) Time</span>
+        </div>
+
+        <div class="bg-slate-950 rounded-xl border border-slate-800/90 p-3 font-mono text-[11px] sm:text-xs leading-relaxed overflow-x-auto flex-1">
+          <div id="code-line-1" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">1</span><span class="text-purple-400">PriorityQueue</span>&lt;<span class="text-sky-300">int</span>[]&gt; maxHeap = <span class="text-purple-400">new</span> <span class="text-purple-400">PriorityQueue</span>&lt;&gt;(
+          </div>
+          <div id="code-line-2" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">2</span>    (a, b) -&gt; (b[<span class="text-amber-300">0</span>]*b[<span class="text-amber-300">0</span>] + b[<span class="text-amber-300">1</span>]*b[<span class="text-amber-300">1</span>]) - (a[<span class="text-amber-300">0</span>]*a[<span class="text-amber-300">0</span>] + a[<span class="text-amber-300">1</span>]*a[<span class="text-amber-300">1</span>])
+          </div>
+          <div id="code-line-3" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">3</span>);
+          </div>
+          <div id="code-line-4" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">4</span><span class="text-purple-400">for</span> (<span class="text-sky-300">int</span>[] point : points) {
+          </div>
+          <div id="code-line-5" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">5</span>    maxHeap.offer(point); <span class="text-slate-500">// Insert & Heapify Up</span>
+          </div>
+          <div id="code-line-6" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">6</span>    <span class="text-purple-400">if</span> (maxHeap.size() &gt; k) {
+          </div>
+          <div id="code-line-7" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">7</span>        maxHeap.poll(); <span class="text-slate-500">// Sabse door point remove!</span>
+          </div>
+          <div id="code-line-8" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">8</span>    }
+          </div>
+          <div id="code-line-9" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">9</span>}
+          </div>
+          <div id="code-line-10" class="px-2 py-0.5 rounded transition-colors text-slate-400">
+            <span class="text-slate-600 select-none mr-2">10</span><span class="text-purple-400">return</span> maxHeap.toArray(<span class="text-purple-400">new</span> <span class="text-sky-300">int</span>[k][<span class="text-amber-300">2</span>]); <span class="text-slate-500">// K Closest!</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. PRESETS & STATE MANAGEMENT
+    // =========================================================================
+    const PRESETS = [
+      { points: [[3, 3], [5, -1], [-2, 4], [1, 1], [2, -2]], k: 3 },
+      { points: [[1, 3], [-2, 2]], k: 1 },
+      { points: [[3, 3], [5, -1], [-2, 4]], k: 2 }
+    ];
+
+    let allPoints = []; // Array of { id, x, y, distSq, label }
+    let K = 3;
+    let steps = [];
+    let currentStepIdx = 0;
+    let playInterval = null;
+
+    // Helper: Deep clone heap array
+    function cloneHeap(heap) {
+      return heap.map(item => ({ ...item }));
+    }
+
+    // =========================================================================
+    // 2. STEP GENERATOR (RECORDING EVERY MAX HEAP OPERATION)
+    // =========================================================================
+    function generateAlgorithmSteps(rawPoints, kVal) {
+      const recordedSteps = [];
+      const points = rawPoints.map((pt, idx) => ({
+        id: `pt-${idx}`,
+        index: idx,
+        x: pt[0],
+        y: pt[1],
+        distSq: pt[0] * pt[0] + pt[1] * pt[1],
+        label: `(${pt[0]},${pt[1]})`
+      }));
+
+      let heap = [];
+      const evictedIds = new Set();
+      const processedIds = new Set();
+
+      // Step 0: Initial State
+      recordedSteps.push({
+        type: 'INIT',
+        badge: 'INITIALIZE',
+        accent: 'indigo',
+        title: `Max Heap (Capacity K = ${kVal}) Taiyaar Hai`,
+        description: `Humare paas total <b>${points.length}</b> points hain aur humein Origin (0,0) ke sabse kareeb <b>${kVal}</b> points chahiye. Hum <b>Max Heap</b> use karenge taaki sabse zyada distance wala point hamesha Top (Root) par rahe.`,
+        heap: [],
+        activePointId: null,
+        highlightHeapIds: [],
+        evictingId: null,
+        processedIds: [],
+        evictedIds: [],
+        codeLines: [1, 2, 3],
+        distFormula: null,
+        isComplete: false
+      });
+
+      // Iterate over each input point
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        const formula = `(${pt.x})² + (${pt.y})² = ${pt.x * pt.x} + ${pt.y * pt.y} = ${pt.distSq}`;
+
+        // Step A: Inspect Point & Calculate Distance
+        recordedSteps.push({
+          type: 'INSPECT',
+          badge: 'CALCULATE d²',
+          accent: 'sky',
+          title: `Point ${pt.label} ki Origin se Distance Nikalein`,
+          description: `Naya point <b class="text-sky-300">${pt.label}</b> aaya hai. Square root lene ki zaroorat nahi hai kyunki comparison same rehta hai. Iski squared distance <b class="text-amber-300">d² = ${pt.distSq}</b> hai.`,
+          heap: cloneHeap(heap),
+          activePointId: pt.id,
+          highlightHeapIds: [],
+          evictingId: null,
+          processedIds: Array.from(processedIds),
+          evictedIds: Array.from(evictedIds),
+          codeLines: [4],
+          distFormula: `d² = ${formula}`,
+          isComplete: false
+        });
+
+        // Step B: Insert at the end of Heap
+        heap.push({ ...pt });
+        processedIds.add(pt.id);
+
+        recordedSteps.push({
+          type: 'INSERT',
+          badge: 'INSERT (OFFER)',
+          accent: 'indigo',
+          title: `${pt.label} (d² = ${pt.distSq}) ko Heap mein Insert Kiya`,
+          description: `Point <b class="text-indigo-300">${pt.label}</b> (d² = <b>${pt.distSq}</b>) ko Max Heap ke next available leaf position (index ${heap.length - 1}) par add kiya gaya hai.`,
+          heap: cloneHeap(heap),
+          activePointId: pt.id,
+          highlightHeapIds: [pt.id],
+          evictingId: null,
+          processedIds: Array.from(processedIds),
+          evictedIds: Array.from(evictedIds),
+          codeLines: [5],
+          distFormula: `d² = ${pt.distSq}`,
+          isComplete: false
+        });
+
+        // Step C: Heapify Up (Bubble Up)
+        let currIdx = heap.length - 1;
+        while (currIdx > 0) {
+          const parentIdx = Math.floor((currIdx - 1) / 2);
+          if (heap[currIdx].distSq > heap[parentIdx].distSq) {
+            const childNode = heap[currIdx];
+            const parentNode = heap[parentIdx];
+
+            // Swap
+            heap[currIdx] = parentNode;
+            heap[parentIdx] = childNode;
+
+            recordedSteps.push({
+              type: 'HEAPIFY_UP',
+              badge: 'HEAPIFY UP (SWAP)',
+              accent: 'amber',
+              title: `Swap! ${childNode.label} (d²=${childNode.distSq}) > Parent ${parentNode.label} (d²=${parentNode.distSq})`,
+              description: `Kyunki <b class="text-amber-300">${childNode.label}</b> ki distance (<b>${childNode.distSq}</b>) uske parent <b>${parentNode.label}</b> (<b>${parentNode.distSq}</b>) se badi hai, Max Heap property maintain karne ke liye dono ko <b>swap</b> kiya gaya!`,
+              heap: cloneHeap(heap),
+              activePointId: childNode.id,
+              highlightHeapIds: [childNode.id, parentNode.id],
+              evictingId: null,
+              processedIds: Array.from(processedIds),
+              evictedIds: Array.from(evictedIds),
+              codeLines: [5],
+              distFormula: `${childNode.distSq} > ${parentNode.distSq}`,
+              isComplete: false
+            });
+
+            currIdx = parentIdx;
+          } else {
+            break;
+          }
+        }
+
+        // Step D: Check if Heap Size > K
+        if (heap.length > kVal) {
+          const topPoint = heap[0];
+
+          // Highlight overflow before removal
+          recordedSteps.push({
+            type: 'OVERFLOW_CHECK',
+            badge: 'SIZE > K ALERT',
+            accent: 'rose',
+            title: `Heap Size (${heap.length}) > K (${kVal})! Top Point Remove Hoga`,
+            description: `Heap mein ab <b>${heap.length}</b> points ho gaye hain, jo K = <b>${kVal}</b> se zyada hai. Root par maujood <b class="text-rose-400">${topPoint.label}</b> (d² = <b>${topPoint.distSq}</b>) sabse door hai, isliye <code>maxHeap.poll()</code> isko remove karega.`,
+            heap: cloneHeap(heap),
+            activePointId: topPoint.id,
+            highlightHeapIds: [topPoint.id],
+            evictingId: topPoint.id,
+            processedIds: Array.from(processedIds),
+            evictedIds: Array.from(evictedIds),
+            codeLines: [6, 7],
+            distFormula: `Evict d² = ${topPoint.distSq}`,
+            isComplete: false
+          });
+
+          // Perform Poll (Swap root with last element, pop, and heapify down)
+          const popped = heap[0];
+          evictedIds.add(popped.id);
+          const lastElement = heap.pop();
+
+          if (heap.length > 0) {
+            heap[0] = lastElement;
+          }
+
+          recordedSteps.push({
+            type: 'POLL_REMOVE',
+            badge: 'POLL() REMOVED',
+            accent: 'rose',
+            title: `${popped.label} (d² = ${popped.distSq}) Heap se Bahar Nikal Gaya!`,
+            description: `Sabse door wala point <b class="text-rose-400">${popped.label}</b> delete kar diya gaya, aur aakhiri leaf <b class="text-indigo-300">${lastElement.label}</b> ko temporary Root par rakha gaya hai.`,
+            heap: cloneHeap(heap),
+            activePointId: lastElement.id,
+            highlightHeapIds: [lastElement.id],
+            evictingId: null,
+            processedIds: Array.from(processedIds),
+            evictedIds: Array.from(evictedIds),
+            codeLines: [7],
+            distFormula: `Size = ${heap.length} / ${kVal}`,
+            isComplete: false
+          });
+
+          // Heapify Down (Bubble Down)
+          let idx = 0;
+          const len = heap.length;
+          while (true) {
+            let largest = idx;
+            const left = 2 * idx + 1;
+            const right = 2 * idx + 2;
+
+            if (left < len && heap[left].distSq > heap[largest].distSq) {
+              largest = left;
+            }
+            if (right < len && heap[right].distSq > heap[largest].distSq) {
+              largest = right;
+            }
+
+            if (largest !== idx) {
+              const parentNode = heap[idx];
+              const biggerChild = heap[largest];
+              heap[idx] = biggerChild;
+              heap[largest] = parentNode;
+
+              recordedSteps.push({
+                type: 'HEAPIFY_DOWN',
+                badge: 'HEAPIFY DOWN',
+                accent: 'amber',
+                title: `Heapify Down: ${biggerChild.label} (d²=${biggerChild.distSq}) Upar Root par Aaya`,
+                description: `Child <b class="text-amber-300">${biggerChild.label}</b> (d² = <b>${biggerChild.distSq}</b>) ki distance <b>${parentNode.label}</b> (d² = <b>${parentNode.distSq}</b>) se badi hai, isliye dono swap hue taaki Max Heap sahi rahe.`,
+                heap: cloneHeap(heap),
+                activePointId: biggerChild.id,
+                highlightHeapIds: [biggerChild.id, parentNode.id],
+                evictingId: null,
+                processedIds: Array.from(processedIds),
+                evictedIds: Array.from(evictedIds),
+                codeLines: [7],
+                distFormula: `Top d² = ${heap[0].distSq}`,
+                isComplete: false
+              });
+
+              idx = largest;
+            } else {
+              break;
+            }
+          }
+        }
+      }
+
+      // Final Step: Done!
+      const finalResultText = heap.map(p => `[${p.x},${p.y}]`).join(', ');
+      recordedSteps.push({
+        type: 'COMPLETE',
+        badge: 'FINAL ANSWER',
+        accent: 'emerald',
+        title: `Completed! Yeh Rahe ${kVal} Closest Points to Origin`,
+        description: `Saare points process ho gaye! Max Heap mein jo <b>${heap.length}</b> points bache hain — <b class="text-emerald-400">[ ${finalResultText} ]</b> — wahi Origin (0,0) ke sabse kareeb hain!`,
+        heap: cloneHeap(heap),
+        activePointId: null,
+        highlightHeapIds: heap.map(p => p.id),
+        evictingId: null,
+        processedIds: Array.from(processedIds),
+        evictedIds: Array.from(evictedIds),
+        codeLines: [10],
+        distFormula: heap.length > 0 ? `Max d² = ${heap[0].distSq}` : null,
+        isComplete: true
+      });
+
+      return { points, recordedSteps };
+    }
+
+    // =========================================================================
+    // 3. RENDERING FUNCTIONS (TREE, COORDINATE PLANE, QUEUE, CODE)
+    // =========================================================================
+    function renderCurrentStep() {
+      const step = steps[currentStepIdx];
+      if (!step) return;
+
+      // Update Step Counter & Buttons
+      document.getElementById('stepCounter').textContent = `Step ${currentStepIdx} / ${steps.length - 1}`;
+      document.getElementById('btnPrev').disabled = currentStepIdx === 0;
+      document.getElementById('btnNext').disabled = currentStepIdx === steps.length - 1;
+
+      if (currentStepIdx === steps.length - 1 && playInterval) {
+        stopPlay();
+      }
+
+      // Update Explanation Card Styling & Content
+      const accentMap = {
+        indigo: { bar: 'bg-indigo-500', badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' },
+        sky:    { bar: 'bg-sky-500',    badge: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
+        amber:  { bar: 'bg-amber-500',  badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+        rose:   { bar: 'bg-rose-500',   badge: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+        emerald:{ bar: 'bg-emerald-500',badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' }
+      };
+      const theme = accentMap[step.accent] || accentMap.indigo;
+
+      document.getElementById('statusAccentBar').className = `absolute left-0 top-0 bottom-0 w-1.5 transition-colors duration-300 ${theme.bar}`;
+      const badgeEl = document.getElementById('stepBadge');
+      badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider border ${theme.badge}`;
+      badgeEl.textContent = step.badge;
+
+      document.getElementById('stepTitle').textContent = step.title;
+      document.getElementById('stepDescription').innerHTML = step.description;
+
+      const distPill = document.getElementById('distancePill');
+      if (step.distFormula) {
+        distPill.textContent = step.distFormula;
+        distPill.classList.remove('hidden');
+      } else {
+        distPill.classList.add('hidden');
+      }
+
+      // Heap Size Pill
+      const sizeInd = document.getElementById('heapSizeIndicator');
+      const isOver = step.heap.length > K;
+      sizeInd.innerHTML = `Heap Size: <span class="${isOver ? 'text-rose-400' : 'text-emerald-400'}">${step.heap.length} / ${K}</span>`;
+
+      // Render Input Queue Strip
+      renderPointsQueue(step);
+
+      // Render Dynamic Max Heap Tree
+      renderHeapTree(step);
+
+      // Render Internal Array
+      renderHeapArray(step);
+
+      // Render 2D Coordinate Plane
+      renderCoordinatePlane(step);
+
+      // Highlight Java Code Lines
+      highlightCodeLines(step.codeLines);
+    }
+
+    function renderPointsQueue(step) {
+      const container = document.getElementById('pointsQueueContainer');
+      const inHeapSet = new Set(step.heap.map(p => p.id));
+      const evictedSet = new Set(step.evictedIds);
+      const processedSet = new Set(step.processedIds);
+
+      container.innerHTML = allPoints.map(pt => {
+        let style = 'bg-slate-950 border-slate-800 text-slate-400';
+        let statusTag = '';
+
+        if (pt.id === step.evictingId) {
+          style = 'bg-rose-500/20 border-rose-500 text-rose-200 ring-2 ring-rose-500/40';
+          statusTag = '✕';
+        } else if (pt.id === step.activePointId) {
+          style = 'bg-indigo-500/25 border-indigo-400 text-white ring-2 ring-indigo-500/40 scale-105';
+          statusTag = '●';
+        } else if (step.isComplete && inHeapSet.has(pt.id)) {
+          style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold';
+          statusTag = '✓';
+        } else if (inHeapSet.has(pt.id)) {
+          style = 'bg-amber-500/15 border-amber-500/50 text-amber-200';
+        } else if (evictedSet.has(pt.id)) {
+          style = 'bg-slate-950/60 border-rose-900/40 text-slate-600 line-through';
+        } else if (!processedSet.has(pt.id)) {
+          style = 'bg-slate-950 border-slate-800 text-slate-300';
+        }
+
+        return `
+          <div class="px-2.5 py-1 rounded-lg border text-xs font-mono transition-all flex items-center gap-1.5 ${style}">
+            <span>[${pt.x},${pt.y}]</span>
+            <span class="text-[10px] opacity-75">d²:${pt.distSq}</span>
+            ${statusTag ? `<span class="text-[10px]">${statusTag}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getHeapNodePosition(index) {
+      // Binary tree coordinates inside 700x320 SVG
+      const level = Math.floor(Math.log2(index + 1));
+      const levelStart = Math.pow(2, level) - 1;
+      const posInLevel = index - levelStart;
+      const nodesInLevel = Math.pow(2, level);
+
+      const width = 700;
+      const horizontalMargin = 35;
+      const usableWidth = width - horizontalMargin * 2;
+      const x = horizontalMargin + (usableWidth / nodesInLevel) * (posInLevel + 0.5);
+      const y = 46 + level * 76;
+      return { x, y, level };
+    }
+
+    function renderHeapTree(step) {
+      const edgesLayer = document.getElementById('heapEdgesLayer');
+      const nodesLayer = document.getElementById('heapNodesLayer');
+      const emptyMsg = document.getElementById('emptyHeapMsg');
+
+      const heap = step.heap;
+      if (heap.length === 0) {
+        edgesLayer.innerHTML = '';
+        nodesLayer.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      // 1. Draw Edges
+      let edgesHtml = '';
+      for (let i = 1; i < heap.length; i++) {
+        const parentIdx = Math.floor((i - 1) / 2);
+        const pPos = getHeapNodePosition(parentIdx);
+        const cPos = getHeapNodePosition(i);
+
+        const isHighlightedEdge = step.highlightHeapIds.includes(heap[i].id) && step.highlightHeapIds.includes(heap[parentIdx].id);
+        const strokeColor = isHighlightedEdge ? '#f59e0b' : '#334155';
+        const strokeWidth = isHighlightedEdge ? '3' : '2';
+
+        edgesHtml += `
+          <line x1="${pPos.x}" y1="${pPos.y}" x2="${cPos.x}" y2="${cPos.y}"
+            stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linecap="round" class="heap-edge" />
+        `;
+      }
+      edgesLayer.innerHTML = edgesHtml;
+
+      // 2. Draw Nodes (Sorted by ID so DOM nodes smoothly animate transforms!)
+      const positionedNodes = heap.map((node, idx) => ({
+        ...node,
+        heapIdx: idx,
+        ...getHeapNodePosition(idx)
+      })).sort((a, b) => a.index - b.index);
+
+      let nodesHtml = '';
+      for (const node of positionedNodes) {
+        const isRoot = node.heapIdx === 0;
+        const isEvicting = node.id === step.evictingId;
+        const isHighlighted = step.highlightHeapIds.includes(node.id);
+        const radius = node.level >= 3 ? 21 : 26;
+
+        let fill = '#1e293b';
+        let stroke = '#475569';
+        let filterAttr = '';
+        let badgeText = '';
+
+        if (isEvicting) {
+          fill = '#881337';
+          stroke = '#f43f5e';
+          filterAttr = 'filter="url(#glowRed)"';
+          badgeText = 'POLL!';
+        } else if (step.isComplete) {
+          fill = '#064e3b';
+          stroke = '#10b981';
+        } else if (isHighlighted) {
+          fill = '#312e81';
+          stroke = '#818cf8';
+        } else if (isRoot) {
+          fill = '#78350f';
+          stroke = '#f59e0b';
+          filterAttr = 'filter="url(#glowAmber)"';
+        }
+
+        const pulseCircle = (isHighlighted || isEvicting)
+          ? `<circle r="${radius + 4}" fill="none" stroke="${stroke}" stroke-width="2" class="pulse-ring" />`
+          : '';
+
+        const topLabel = isRoot && !isEvicting
+          ? `<text y="${-radius - 7}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Inter">MAX ROOT</text>`
+          : (badgeText ? `<text y="${-radius - 7}" text-anchor="middle" fill="#fb7185" font-size="10" font-weight="800" font-family="Inter">${badgeText}</text>` : '');
+
+        nodesHtml += `
+          <g class="heap-node-group" transform="translate(${node.x}, ${node.y})">
+            ${pulseCircle}
+            ${topLabel}
+            <circle r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" ${filterAttr} />
+            <text y="-3" text-anchor="middle" fill="#ffffff" font-size="${node.level >= 3 ? 10 : 11}" font-weight="700" font-family="JetBrains Mono">
+              ${node.label}
+            </text>
+            <text y="11" text-anchor="middle" fill="#fde68a" font-size="${node.level >= 3 ? 9 : 10}" font-weight="600" font-family="JetBrains Mono">
+              d²=${node.distSq}
+            </text>
+          </g>
+        `;
+      }
+      nodesLayer.innerHTML = nodesHtml;
+    }
+
+    function renderHeapArray(step) {
+      const container = document.getElementById('heapArrayContainer');
+      if (step.heap.length === 0) {
+        container.innerHTML = `<span class="text-xs font-mono text-slate-500">[ empty ]</span>`;
+        return;
+      }
+
+      container.innerHTML = step.heap.map((node, idx) => {
+        const isRoot = idx === 0;
+        const isEvicting = node.id === step.evictingId;
+        let cls = 'bg-slate-950 border-slate-700 text-slate-200';
+        if (isEvicting) cls = 'bg-rose-950/80 border-rose-500 text-rose-200';
+        else if (step.isComplete) cls = 'bg-emerald-950/70 border-emerald-500/70 text-emerald-200';
+        else if (isRoot) cls = 'bg-amber-950/60 border-amber-500/70 text-amber-200';
+
+        return `
+          <div class="px-2 py-1 rounded-md border text-[11px] font-mono flex items-center gap-1 ${cls}">
+            <span class="text-[9px] text-slate-500">${idx}:</span>
+            <span class="font-bold">${node.label}</span>
+            <span class="text-amber-400">(${node.distSq})</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCoordinatePlane(step) {
+      const gridLayer = document.getElementById('coordGridLayer');
+      const radiusLayer = document.getElementById('coordRadiusLayer');
+      const linesLayer = document.getElementById('coordLinesLayer');
+      const pointsLayer = document.getElementById('coordPointsLayer');
+
+      const W = 420, H = 340;
+      const cx = W / 2, cy = H / 2;
+
+      // Determine dynamic scale so all points fit nicely
+      let maxCoord = 5;
+      allPoints.forEach(p => {
+        maxCoord = Math.max(maxCoord, Math.abs(p.x), Math.abs(p.y));
+      });
+      maxCoord += 1;
+      const scale = Math.min((W / 2 - 28) / maxCoord, (H / 2 - 24) / maxCoord);
+
+      const toSvgX = (x) => cx + x * scale;
+      const toSvgY = (y) => cy - y * scale;
+
+      // 1. Grid & Axes
+      let gridHtml = '';
+      for (let i = -maxCoord; i <= maxCoord; i++) {
+        if (i === 0) continue;
+        const gx = toSvgX(i);
+        const gy = toSvgY(i);
+        gridHtml += `<line x1="${gx}" y1="12" x2="${gx}" y2="${H - 12}" stroke="#1e293b" stroke-width="1" />`;
+        gridHtml += `<line x1="16" y1="${gy}" x2="${W - 16}" y2="${gy}" stroke="#1e293b" stroke-width="1" />`;
+      }
+      // Main X & Y Axes
+      gridHtml += `
+        <line x1="16" y1="${cy}" x2="${W - 16}" y2="${cy}" stroke="#475569" stroke-width="1.5" />
+        <line x1="${cx}" y1="12" x2="${cx}" y2="${H - 12}" stroke="#475569" stroke-width="1.5" />
+        <circle cx="${cx}" cy="${cy}" r="4.5" fill="#f8fafc" />
+        <text x="${cx + 7}" y="${cy + 13}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">(0,0)</text>
+      `;
+      gridLayer.innerHTML = gridHtml;
+
+      // 2. K-th Radius Circle (shows current max boundary inside Heap)
+      const radiusLabel = document.getElementById('radiusLabel');
+      if (step.heap.length > 0) {
+        const maxDistSq = step.heap[0].distSq;
+        const rPx = Math.sqrt(maxDistSq) * scale;
+        const circleColor = step.isComplete ? '#10b981' : '#f59e0b';
+        radiusLayer.innerHTML = `
+          <circle cx="${cx}" cy="${cy}" r="${rPx}"
+            fill="${circleColor}" fill-opacity="0.06"
+            stroke="${circleColor}" stroke-width="1.5" stroke-dasharray="5 4" />
+        `;
+        radiusLabel.textContent = `Boundary d² = ${maxDistSq}`;
+        radiusLabel.classList.remove('hidden');
+      } else {
+        radiusLayer.innerHTML = '';
+        radiusLabel.classList.add('hidden');
+      }
+
+      // 3. Distance Lines & Points
+      const inHeapSet = new Set(step.heap.map(p => p.id));
+      const evictedSet = new Set(step.evictedIds);
+
+      let linesHtml = '';
+      let pointsHtml = '';
+
+      for (const pt of allPoints) {
+        const px = toSvgX(pt.x);
+        const py = toSvgY(pt.y);
+
+        const isActive = pt.id === step.activePointId;
+        const isEvicting = pt.id === step.evictingId;
+        const inHeap = inHeapSet.has(pt.id);
+        const isEvicted = evictedSet.has(pt.id);
+
+        let color = '#64748b';
+        let r = 5.5;
+        let opacity = 1;
+
+        if (isEvicting) {
+          color = '#f43f5e';
+          r = 8;
+        } else if (isActive) {
+          color = '#818cf8';
+          r = 8;
+        } else if (step.isComplete && inHeap) {
+          color = '#10b981';
+          r = 7.5;
+        } else if (inHeap) {
+          color = '#f59e0b';
+          r = 6.5;
+        } else if (isEvicted) {
+          color = '#475569';
+          opacity = 0.45;
+        }
+
+        // Draw dashed line from Origin to active or in-heap points
+        if (isActive || isEvicting || inHeap) {
+          linesHtml += `
+            <line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}"
+              stroke="${color}" stroke-width="${isActive || isEvicting ? 2.2 : 1.3}"
+              stroke-dasharray="${isActive ? 'none' : '4 3'}" opacity="0.85" />
+          `;
+        }
+
+        // Label placement offset
+        const labelYOffset = pt.y >= 0 ? -10 : 17;
+
+        pointsHtml += `
+          <g class="coord-point" opacity="${opacity}">
+            <circle cx="${px}" cy="${py}" r="${r}" fill="${color}" stroke="#0f172a" stroke-width="1.5" />
+            <text x="${px}" y="${py + labelYOffset}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600" font-family="JetBrains Mono">
+              ${pt.label}
+            </text>
+          </g>
+        `;
+      }
+
+      linesLayer.innerHTML = linesHtml;
+      pointsLayer.innerHTML = pointsHtml;
+    }
+
+    function highlightCodeLines(activeLines) {
+      for (let line = 1; line <= 10; line++) {
+        const el = document.getElementById(`code-line-${line}`);
+        if (!el) continue;
+        if (activeLines && activeLines.includes(line)) {
+          el.classList.add('bg-indigo-500/25', 'text-white', 'border-l-2', 'border-indigo-400');
+          el.classList.remove('text-slate-400');
+        } else {
+          el.classList.remove('bg-indigo-500/25', 'text-white', 'border-l-2', 'border-indigo-400');
+          el.classList.add('text-slate-400');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. PLAYBACK & USER INPUT HANDLERS
+    // =========================================================================
+    function nextStep() {
+      if (currentStepIdx < steps.length - 1) {
+        currentStepIdx++;
+        renderCurrentStep();
+      }
+    }
+
+    function prevStep() {
+      if (currentStepIdx > 0) {
+        currentStepIdx--;
+        renderCurrentStep();
+      }
+    }
+
+    function resetSteps() {
+      stopPlay();
+      currentStepIdx = 0;
+      renderCurrentStep();
+    }
+
+    function togglePlay() {
+      if (playInterval) {
+        stopPlay();
+      } else {
+        if (currentStepIdx >= steps.length - 1) {
+          currentStepIdx = 0;
+          renderCurrentStep();
+        }
+        startPlay();
+      }
+    }
+
+    function startPlay() {
+      const btn = document.getElementById('btnPlay');
+      const icon = document.getElementById('playIcon');
+      const text = document.getElementById('playText');
+
+      btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+      btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+      icon.className = 'fa-solid fa-pause';
+      text.textContent = 'Pause';
+
+      const getDelay = () => {
+        const raw = parseInt(document.getElementById('speedSlider').value, 10);
+        // Invert slider so right = faster
+        return 2550 - raw;
+      };
+
+      const tick = () => {
+        if (currentStepIdx < steps.length - 1) {
+          nextStep();
+          playInterval = setTimeout(tick, getDelay());
+        } else {
+          stopPlay();
+        }
+      };
+
+      playInterval = setTimeout(tick, getDelay());
+    }
+
+    function stopPlay() {
+      if (playInterval) {
+        clearTimeout(playInterval);
+        playInterval = null;
+      }
+      const btn = document.getElementById('btnPlay');
+      const icon = document.getElementById('playIcon');
+      const text = document.getElementById('playText');
+
+      btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+      btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+      icon.className = 'fa-solid fa-play';
+      text.textContent = 'Play';
+    }
+
+    function showError(msg) {
+      document.getElementById('errorText').textContent = msg;
+      document.getElementById('errorBanner').classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBanner').classList.add('hidden');
+    }
+
+    function applyCustomInput() {
+      hideError();
+      stopPlay();
+
+      const rawStr = document.getElementById('pointsInput').value.trim();
+      const kVal = parseInt(document.getElementById('kInput').value, 10);
+
+      try {
+        const parsed = JSON.parse(rawStr);
+        if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 15) {
+          throw new Error('Points array mein 1 se 15 tak coordinates hone chahiye. Example: [[3,3], [5,-1], [-2,4]]');
+        }
+        for (const item of parsed) {
+          if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'number' || typeof item[1] !== 'number') {
+            throw new Error('Har point [x, y] format mein hona chahiye.');
+          }
+        }
+        if (isNaN(kVal) || kVal < 1 || kVal > parsed.length) {
+          throw new Error(`K ki value 1 se ${parsed.length} ke beech honi chahiye.`);
+        }
+
+        K = kVal;
+        const result = generateAlgorithmSteps(parsed, K);
+        allPoints = result.points;
+        steps = result.recordedSteps;
+        currentStepIdx = 0;
+        renderCurrentStep();
+      } catch (err) {
+        showError(err.message || 'Invalid JSON format! Example: [[3,3], [5,-1], [-2,4]]');
+      }
+    }
+
+    function loadPreset(presetIndex) {
+      const p = PRESETS[presetIndex];
+      if (!p) return;
+      document.getElementById('pointsInput').value = JSON.stringify(p.points);
+      document.getElementById('kInput').value = p.k;
+      applyCustomInput();
+    }
+
+    // Keyboard shortcuts (Left / Right Arrow, Spacebar)
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') {
+        stopPlay();
+        nextStep();
+      } else if (e.key === 'ArrowLeft') {
+        stopPlay();
+        prevStep();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset(0);
+    });
+  </script>
+</body>
+</html>
