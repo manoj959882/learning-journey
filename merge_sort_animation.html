@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merge Sort Animation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #1e1e2f 0%, #2d2d44 100%);
+      color: #fff;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 6px;
+      color: #4fc3f7;
+      text-shadow: 0 0 20px rgba(79, 195, 247, 0.5);
+    }
+    .subtitle {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 16px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+    button {
+      background: linear-gradient(135deg, #4fc3f7, #2196f3);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(33, 150, 243, 0.4);
+    }
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(33, 150, 243, 0.6);
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    button.back {
+      background: linear-gradient(135deg, #ab47bc, #8e24aa);
+      box-shadow: 0 4px 15px rgba(142, 36, 170, 0.4);
+    }
+    button.reset {
+      background: linear-gradient(135deg, #ff7043, #f4511e);
+      box-shadow: 0 4px 15px rgba(244, 81, 30, 0.4);
+    }
+    button.auto {
+      background: linear-gradient(135deg, #66bb6a, #43a047);
+      box-shadow: 0 4px 15px rgba(67, 160, 71, 0.4);
+    }
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .speed-control label {
+      font-size: 13px;
+      color: #aaa;
+      white-space: nowrap;
+    }
+    .speed-control input[type="range"] {
+      width: 100px;
+      accent-color: #4fc3f7;
+      cursor: pointer;
+    }
+    .speed-control span {
+      font-size: 13px;
+      color: #4fc3f7;
+      font-weight: bold;
+      min-width: 40px;
+    }
+    .stage {
+      width: 100%;
+      max-width: 1300px;
+      min-height: 620px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 16px;
+      padding: 20px;
+      border: 2px solid rgba(79, 195, 247, 0.2);
+      position: relative;
+      overflow-x: auto;
+    }
+    .phase-badge {
+      position: absolute;
+      top: 14px;
+      right: 20px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 13px;
+      letter-spacing: 1px;
+      transition: all 0.3s;
+      z-index: 5;
+    }
+    .phase-divide {
+      background: rgba(255, 82, 82, 0.2);
+      color: #ff5252;
+      border: 2px solid #ff5252;
+    }
+    .phase-conquer {
+      background: rgba(255, 215, 0, 0.2);
+      color: #ffd700;
+      border: 2px solid #ffd700;
+    }
+    .phase-merge {
+      background: rgba(76, 175, 80, 0.2);
+      color: #4caf50;
+      border: 2px solid #4caf50;
+    }
+    .phase-done {
+      background: rgba(255, 215, 0, 0.2);
+      color: #ffd700;
+      border: 2px solid #ffd700;
+    }
+
+    /* ===== TREE AREA WITH ARROWS ===== */
+    .tree-area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 40px;
+    }
+    .level-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: nowrap;
+      position: relative;
+      z-index: 2;
+    }
+    .level-label {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: bold;
+    }
+
+    /* Arrows between levels */
+    .arrow-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      height: 40px;
+      position: relative;
+      z-index: 1;
+    }
+    .arrow-svg {
+      width: 100%;
+      height: 40px;
+      overflow: visible;
+    }
+    .arrow-svg line, .arrow-svg path, .arrow-svg polygon {
+      transition: all 0.4s;
+    }
+
+    /* Group boxes */
+    .group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      transition: all 0.3s;
+      position: relative;
+    }
+    .group.active {
+      border-color: #4fc3f7;
+      background: rgba(79, 195, 247, 0.08);
+      box-shadow: 0 0 16px rgba(79, 195, 247, 0.3);
+    }
+    .group.merging {
+      border-color: #4caf50;
+      background: rgba(76, 175, 80, 0.1);
+      box-shadow: 0 0 16px rgba(76, 175, 80, 0.3);
+    }
+    .cells { display: flex; gap: 4px; }
+    .cell {
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: bold;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #3949ab, #283593);
+      border: 2px solid #5c6bc0;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      color: #fff;
+    }
+    .cell.single {
+      background: linear-gradient(135deg, #7e57c2, #5e35b1);
+      border-color: #9575cd;
+    }
+    .cell.highlight {
+      background: linear-gradient(135deg, #ffd700, #ffb300) !important;
+      border-color: #fff !important;
+      color: #000 !important;
+      transform: scale(1.12);
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+      z-index: 10;
+    }
+    .cell.sorted {
+      background: linear-gradient(135deg, #4caf50, #2e7d32) !important;
+      border-color: #81c784 !important;
+      box-shadow: 0 0 12px rgba(76, 175, 80, 0.6);
+    }
+    .cell.taken {
+      background: linear-gradient(135deg, #ff7043, #e64a19) !important;
+      border-color: #ffab91 !important;
+    }
+    .cell.faded {
+      opacity: 0.25;
+      transform: scale(0.85);
+    }
+
+    .explanation {
+      background: rgba(79, 195, 247, 0.08);
+      border-left: 4px solid #4fc3f7;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 60px;
+      color: #e0e0e0;
+      transition: all 0.3s;
+    }
+    .explanation strong { color: #4fc3f7; }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #aaa;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-swatch {
+      width: 20px; height: 4px; border-radius: 2px;
+    }
+
+    .compare-bar {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 10px;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+    .compare-item {
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .compare-item span { color: #ffd700; font-weight: bold; }
+
+    .progress {
+      width: 100%;
+      max-width: 1300px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #ff5252, #ffd700, #4caf50);
+      width: 0%;
+      transition: width 0.3s;
+    }
+    .step-counter {
+      color: #888;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Merge Sort — Divide, Conquer, Merge</h1>
+<div class="subtitle">Step by step animation for beginners</div>
+
+<div class="controls">
+  <button id="backBtn" class="back" onclick="prevStep()">◀ Back</button>
+  <button id="nextBtn" onclick="nextStep()">Next Step ▶</button>
+  <button id="autoBtn" class="auto" onclick="toggleAuto()">Auto Play ⏩</button>
+  <button class="reset" onclick="reset()">Reset ↻</button>
+  <div class="speed-control">
+    <label>Speed:</label>
+    <input type="range" id="speedSlider" min="300" max="2000" value="900" step="100"
+           oninput="updateSpeed()">
+    <span id="speedLabel">0.9s</span>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="phase-badge phase-divide" id="phaseBadge">PHASE: DIVIDE</div>
+  <div class="tree-area" id="treeArea"></div>
+  <div class="explanation" id="explanation">
+    Press <strong>Next Step</strong> to begin the animation.
+  </div>
+  <div id="compareBar" class="compare-bar"></div>
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#ff5252;"></div> Divide (split)
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#ffd700;"></div> Conquer (single elements)
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#4caf50;"></div> Merge (join)
+    </div>
+  </div>
+</div>
+
+<div class="progress">
+  <div class="progress-bar" id="progressBar"></div>
+</div>
+<div class="step-counter" id="stepCounter">Step 0 of 0</div>
+
+<script>
+  // ============================================================
+  // STATE
+  // ============================================================
+  const ORIGINAL_ARRAY = [38, 27, 43, 3, 9, 82, 10];
+  let steps = [];
+  let currentStep = 0;
+  let autoPlayTimer = null;
+  let autoPlaySpeed = 900;
+
+  // ============================================================
+  // TREE
+  // ============================================================
+  function buildTree(arr, depth = 0, id = '0') {
+    const node = { values: [...arr], depth, id, left: null, right: null };
+    if (arr.length > 1) {
+      const mid = Math.floor(arr.length / 2);
+      node.left = buildTree(arr.slice(0, mid), depth + 1, id + 'L');
+      node.right = buildTree(arr.slice(mid), depth + 1, id + 'R');
+    }
+    return node;
+  }
+
+  function getMaxDepth(node) {
+    if (!node.left) return node.depth;
+    return Math.max(getMaxDepth(node.left), getMaxDepth(node.right));
+  }
+
+  // ============================================================
+  // STEP BUILDER
+  // ============================================================
+  function buildSteps() {
+    steps = [];
+    const original = [...ORIGINAL_ARRAY];
+    const tree = buildTree(original);
+    const maxDepth = getMaxDepth(tree);
+
+    // ---------- DIVIDE STEPS ----------
+    for (let d = 0; d <= maxDepth; d++) {
+      steps.push({
+        phase: d === 0 ? 'divide' : 'divide',
+        tree, visibleDepth: d,
+        mergeState: null,
+        highlight: null,
+        explanation: d === 0
+          ? 'Level 0: The complete array <strong>[' + original.join(', ') + ']</strong>. We will split it into two halves. <span style="color:#ff5252"></span>'
+          : d === maxDepth
+            ? 'Level ' + d + ': Every group has only <strong>one element</strong>. Single elements are already sorted. <span style="color:#ffd700">This is the CONQUER step.</span>'
+            : 'Level ' + d + ': We keep splitting. Each group is cut into two halves. <span style="color:#ff5252"></span>',
+        compare: null,
+        arrowMode: 'divide',
+      });
+    }
+
+    // ---------- MERGE STEPS ----------
+    const mergeSteps = [];
+    simulateMerge(tree, mergeSteps);
+    mergeSteps.forEach(ms => {
+      steps.push({
+        phase: 'merge',
+        tree, visibleDepth: maxDepth,
+        mergeState: ms.state,
+        highlight: ms.highlight,
+        explanation: ms.explanation,
+        compare: ms.compare,
+        arrowMode: 'merge',
+      });
+    });
+
+    // ---------- DONE ----------
+    steps.push({
+      phase: 'done',
+      tree, visibleDepth: maxDepth,
+      mergeState: null,
+      highlight: null,
+      explanation: '🎉 <strong>SORTED!</strong> Final array: <strong>[' + [...original].sort((a,b)=>a-b).join(', ') + ']</strong>. Remember: <strong>Divide → Conquer → Merge.</strong>',
+      compare: null,
+      arrowMode: 'done',
+    });
+  }
+
+  // ============================================================
+  // MERGE SIMULATOR
+  // ============================================================
+  function simulateMerge(node, out) {
+    if (!node.left) return { sorted: [...node.values] };
+
+    const L = simulateMerge(node.left, out);
+    const R = simulateMerge(node.right, out);
+    const leftArr = L.sorted;
+    const rightArr = R.sorted;
+    const merged = [];
+    let i = 0, j = 0;
+
+    const leftId = node.left.id;
+    const rightId = node.right.id;
+    const parentId = node.id;
+
+    out.push({
+      state: { leftId, rightId, parentId, leftArr: [...leftArr], rightArr: [...rightArr], merged: [], i: 0, j: 0 },
+      highlight: null,
+      explanation: '<span style="color:#4caf50">MERGE:</span> Join <strong>[' + leftArr.join(',') + ']</strong> and <strong>[' + rightArr.join(',') + ']</strong>. Compare their front elements.',
+      compare: { left: leftArr[0], right: rightArr[0], take: null },
+    });
+
+    while (i < leftArr.length && j < rightArr.length) {
+      let take;
+      if (leftArr[i] <= rightArr[j]) {
+        take = 'left';
+        merged.push(leftArr[i]);
+        i++;
+      } else {
+        take = 'right';
+        merged.push(rightArr[j]);
+        j++;
+      }
+      out.push({
+        state: { leftId, rightId, parentId, leftArr: [...leftArr], rightArr: [...rightArr], merged: [...merged], i, j },
+        highlight: take,
+        explanation: take === 'left'
+          ? 'Compare <strong>' + leftArr[i-1] + '</strong> and <strong>' + (j < rightArr.length ? rightArr[j] : '—') + '</strong>. Left is smaller → take <strong>' + leftArr[i-1] + '</strong>. <span style="color:#4caf50"></span>'
+          : 'Compare <strong>' + (i < leftArr.length ? leftArr[i] : '—') + '</strong> and <strong>' + rightArr[j-1] + '</strong>. Right is smaller → take <strong>' + rightArr[j-1] + '</strong>. <span style="color:#4caf50"></span>',
+        compare: { left: i < leftArr.length ? leftArr[i] : null, right: j < rightArr.length ? rightArr[j] : null, take, takenValue: take === 'left' ? leftArr[i-1] : rightArr[j-1] },
+      });
+    }
+
+    while (i < leftArr.length) {
+      merged.push(leftArr[i]); i++;
+      out.push({
+        state: { leftId, rightId, parentId, leftArr: [...leftArr], rightArr: [...rightArr], merged: [...merged], i, j },
+        highlight: 'left',
+        explanation: 'Right side is empty. Copy remaining <strong>' + leftArr[i-1] + '</strong> from left.',
+        compare: { left: null, right: null, take: 'left', takenValue: leftArr[i-1] },
+      });
+    }
+    while (j < rightArr.length) {
+      merged.push(rightArr[j]); j++;
+      out.push({
+        state: { leftId, rightId, parentId, leftArr: [...leftArr], rightArr: [...rightArr], merged: [...merged], i, j },
+        highlight: 'right',
+        explanation: 'Left side is empty. Copy remaining <strong>' + rightArr[j-1] + '</strong> from right.',
+        compare: { left: null, right: null, take: 'right', takenValue: rightArr[j-1] },
+      });
+    }
+
+    out.push({
+      state: { leftId, rightId, parentId, leftArr: [...leftArr], rightArr: [...rightArr], merged: [...merged], i, j, done: true },
+      highlight: null,
+      explanation: 'Merged! Result: <strong>[' + merged.join(',') + ']</strong>',
+      compare: null,
+    });
+
+    return { sorted: merged };
+  }
+
+  // ============================================================
+  // ARROW SVG BUILDER
+  // Ye function do levels ke beech arrows banata hai.
+  // Divide = red arrows (parent -> children)
+  // Conquer = yellow highlights (single elements)
+  // Merge = green arrows (children -> parent, i.e. upward)
+  // ============================================================
+  function buildArrowsSVG(visibleDepth, mode, nodePositions) {
+    // nodePositions: map nodeId -> {x, y, width, height} (center coordinates)
+    // Returns SVG string drawing arrows between consecutive levels.
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'arrow-svg');
+    svg.style.position = 'absolute';
+    svg.style.top = '0';
+    svg.style.left = '0';
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    svg.style.pointerEvents = 'none';
+    svg.style.zIndex = '0';
+
+    const colors = {
+      divide: '#ff5252',
+      conquer: '#ffd700',
+      merge: '#4caf50',
+      done: '#ffd700',
+    };
+    const color = colors[mode] || colors.divide;
+
+    // Draw arrows between each parent and its children
+    Object.keys(nodePositions).forEach(id => {
+      const node = nodePositions[id];
+      if (!node.children) return;
+      node.children.forEach(childId => {
+        const child = nodePositions[childId];
+        if (!child) return;
+
+        const x1 = node.x;
+        const y1 = node.y + node.height / 2;
+        const x2 = child.x;
+        const y2 = child.y - child.height / 2;
+
+        // Only draw if child is at next level and visible
+        if (child.level !== node.level + 1) return;
+        if (child.level > visibleDepth) return;
+
+        let startX = x1, startY = y1, endX = x2, endY = y2;
+        let arrowColor = color;
+
+        if (mode === 'merge') {
+          // Merge arrows point upward (child -> parent)
+          startX = x2; startY = y2;
+          endX = x1; endY = y1;
+          arrowColor = '#4caf50';
+        } else if (mode === 'divide') {
+          arrowColor = '#ff5252';
+        } else if (mode === 'done') {
+          arrowColor = '#ffd700';
+        }
+
+        // Curved line
+        const midY = (startY + endY) / 2;
+        const path = document.createElementNS(svgNS, 'path');
+        const d = `M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${endY}`;
+        path.setAttribute('d', d);
+        path.setAttribute('stroke', arrowColor);
+        path.setAttribute('stroke-width', '2.5');
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke-dasharray', mode === 'merge' ? '6,4' : '0');
+        path.setAttribute('opacity', '0.9');
+        svg.appendChild(path);
+
+        // Arrowhead
+        const angle = Math.atan2(endY - midY, endX - endX) ; // approximate
+        const arrowSize = 8;
+        const polygon = document.createElementNS(svgNS, 'polygon');
+        // Simple downward/upward arrowhead based on direction
+        let points;
+        if (mode === 'merge') {
+          // upward arrow
+          points = `${endX},${endY} ${endX - arrowSize/2},${endY + arrowSize} ${endX + arrowSize/2},${endY + arrowSize}`;
+        } else {
+          // downward arrow
+          points = `${endX},${endY} ${endX - arrowSize/2},${endY - arrowSize} ${endX + arrowSize/2},${endY - arrowSize}`;
+        }
+        polygon.setAttribute('points', points);
+        polygon.setAttribute('fill', arrowColor);
+        svg.appendChild(polygon);
+      });
+    });
+
+    return svg;
+  }
+
+  // ============================================================
+  // RENDER
+  // ============================================================
+  function render() {
+    if (steps.length === 0) return;
+    const step = steps[currentStep];
+    const treeArea = document.getElementById('treeArea');
+    const badge = document.getElementById('phaseBadge');
+    const exp = document.getElementById('explanation');
+    const compareBar = document.getElementById('compareBar');
+
+    // Badge
+    if (step.phase === 'divide') {
+      const isConquer = step.visibleDepth === getMaxDepth(step.tree);
+      badge.textContent = isConquer ? 'PHASE: CONQUER 👑' : 'PHASE: DIVIDE ✂';
+      badge.className = 'phase-badge ' + (isConquer ? 'phase-conquer' : 'phase-divide');
+    } else if (step.phase === 'merge') {
+      badge.textContent = 'PHASE: MERGE 🔗';
+      badge.className = 'phase-badge phase-merge';
+    } else {
+      badge.textContent = 'PHASE: DONE ✓';
+      badge.className = 'phase-badge phase-done';
+    }
+
+    exp.innerHTML = step.explanation;
+
+    // Compare bar
+    if (step.compare) {
+      let html = '';
+      if (step.compare.left !== null && step.compare.left !== undefined)
+        html += '<div class="compare-item">Left front: <span>' + step.compare.left + '</span></div>';
+      if (step.compare.right !== null && step.compare.right !== undefined)
+        html += '<div class="compare-item">Right front: <span>' + step.compare.right + '</span></div>';
+      if (step.compare.takenValue !== undefined && step.compare.takenValue !== null)
+        html += '<div class="compare-item">Taken: <span>' + step.compare.takenValue + '</span></div>';
+      compareBar.innerHTML = html;
+    } else {
+      compareBar.innerHTML = '';
+    }
+
+    // ----- Render tree -----
+    treeArea.innerHTML = '';
+    const tree = step.tree;
+    const visibleDepth = step.visibleDepth;
+
+    // Collect nodes per depth
+    const nodesByDepth = {};
+    const nodesById = {};
+    function collect(node) {
+      if (!nodesByDepth[node.depth]) nodesByDepth[node.depth] = [];
+      nodesByDepth[node.depth].push(node);
+      nodesById[node.id] = node;
+      if (node.left) { collect(node.left); collect(node.right); }
+    }
+    collect(tree);
+
+    // Render each level
+    for (let d = 0; d <= visibleDepth; d++) {
+      const row = document.createElement('div');
+      row.className = 'level-row';
+
+      const label = document.createElement('div');
+      label.className = 'level-label';
+      label.textContent = 'L' + d;
+      row.appendChild(label);
+
+      const nodes = nodesByDepth[d] || [];
+      nodes.forEach(node => {
+        const group = document.createElement('div');
+        group.className = 'group';
+        group.dataset.nodeId = node.id;
+
+        if (step.mergeState) {
+          if (node.id === step.mergeState.leftId || node.id === step.mergeState.rightId)
+            group.classList.add('merging');
+        }
+
+        const cellsDiv = document.createElement('div');
+        cellsDiv.className = 'cells';
+
+        let displayValues = [...node.values];
+        let takenCount = 0;
+
+        if (step.mergeState) {
+          if (node.id === step.mergeState.leftId) {
+            displayValues = [...step.mergeState.leftArr];
+            takenCount = step.mergeState.i;
+          } else if (node.id === step.mergeState.rightId) {
+            displayValues = [...step.mergeState.rightArr];
+            takenCount = step.mergeState.j;
+          } else if (node.id === step.mergeState.parentId) {
+            displayValues = [...step.mergeState.merged];
+            const total = step.mergeState.leftArr.length + step.mergeState.rightArr.length;
+            while (displayValues.length < total) displayValues.push('·');
+          }
+        }
+
+        displayValues.forEach((val, idx) => {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (node.values.length === 1 && !step.mergeState) cell.classList.add('single');
+          if (idx < takenCount) cell.classList.add('faded');
+
+          if (step.mergeState && step.compare) {
+            if (node.id === step.mergeState.leftId && idx === step.mergeState.i && step.compare.take === 'left')
+              cell.classList.add('taken');
+            if (node.id === step.mergeState.rightId && idx === step.mergeState.j && step.compare.take === 'right')
+              cell.classList.add('taken');
+          }
+
+          if (step.phase === 'done') cell.classList.add('sorted');
+          if (step.mergeState && node.id === step.mergeState.parentId && val !== '·' && val !== '—')
+            cell.classList.add('sorted');
+
+          cell.textContent = val;
+          cellsDiv.appendChild(cell);
+        });
+
+        group.appendChild(cellsDiv);
+        row.appendChild(group);
+      });
+
+      treeArea.appendChild(row);
+    }
+
+    // ----- Draw arrows using absolute positioning -----
+    // We measure group positions after DOM insertion (requestAnimationFrame)
+    requestAnimationFrame(() => {
+      // Remove old svg
+      const oldSvg = treeArea.querySelector('.arrow-svg');
+      if (oldSvg) oldSvg.remove();
+
+      const treeRect = treeArea.getBoundingClientRect();
+      const nodePositions = {};
+      treeArea.querySelectorAll('.group').forEach(g => {
+        const rect = g.getBoundingClientRect();
+        const nodeId = g.dataset.nodeId;
+        const node = nodesById[nodeId];
+        if (!node) return;
+        nodePositions[nodeId] = {
+          x: rect.left - treeRect.left + rect.width / 2,
+          y: rect.top - treeRect.top + rect.height / 2,
+          width: rect.width,
+          height: rect.height,
+          level: node.depth,
+          children: [],
+        };
+        if (node.left) nodePositions[nodeId].children.push(node.left.id);
+        if (node.right) nodePositions[nodeId].children.push(node.right.id);
+      });
+
+      // Determine arrow mode
+      let mode = step.arrowMode || 'divide';
+      if (step.phase === 'divide') {
+        const isConquer = step.visibleDepth === getMaxDepth(step.tree);
+        mode = isConquer ? 'conquer' : 'divide';
+      }
+
+      const svg = buildArrowsSVG(visibleDepth, mode, nodePositions);
+      svg.style.top = '0';
+      svg.style.left = '0';
+      treeArea.style.position = 'relative';
+      treeArea.insertBefore(svg, treeArea.firstChild);
+    });
+
+    // Progress + counter
+    const progress = ((currentStep + 1) / steps.length) * 100;
+    document.getElementById('progressBar').style.width = progress + '%';
+    document.getElementById('stepCounter').textContent =
+      'Step ' + (currentStep + 1) + ' of ' + steps.length;
+
+    // Button states
+    document.getElementById('nextBtn').disabled = currentStep >= steps.length - 1;
+    document.getElementById('backBtn').disabled = currentStep === 0;
+  }
+
+  // ============================================================
+  // CONTROLS
+  // ============================================================
+  function nextStep() {
+    if (currentStep < steps.length - 1) {
+      currentStep++;
+      render();
+    }
+  }
+  function prevStep() {
+    if (currentStep > 0) {
+      currentStep--;
+      render();
+    }
+  }
+  function reset() {
+    stopAuto();
+    currentStep = 0;
+    render();
+  }
+  function toggleAuto() {
+    if (autoPlayTimer) stopAuto();
+    else startAuto();
+  }
+  function startAuto() {
+    document.getElementById('autoBtn').textContent = 'Pause ⏸';
+    autoPlayTimer = setInterval(() => {
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, autoPlaySpeed);
+  }
+  function stopAuto() {
+    if (autoPlayTimer) {
+      clearInterval(autoPlayTimer);
+      autoPlayTimer = null;
+    }
+    document.getElementById('autoBtn').textContent = 'Auto Play ⏩';
+  }
+  function updateSpeed() {
+    const slider = document.getElementById('speedSlider');
+    autoPlaySpeed = parseInt(slider.value);
+    document.getElementById('speedLabel').textContent = (autoPlaySpeed / 1000).toFixed(1) + 's';
+    if (autoPlayTimer) {
+      stopAuto();
+      startAuto();
+    }
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  buildSteps();
+  render();
+</script>
+</body>
+</html>
