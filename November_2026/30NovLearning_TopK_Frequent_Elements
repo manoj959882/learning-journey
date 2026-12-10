@@ -1,0 +1,525 @@
+**LeetCode 347 – Top K Frequent Elements** hai.
+
+Mera leetcode ka solution:
+
+class Solution {
+    public int[] topKFrequent(int[] nums, int k) {
+        
+        // Creating a Frequency Table
+        Map<Integer,Integer> map = new HashMap();
+        for(int n : nums){
+            map.put(n,map.getOrDefault(n,0) + 1);
+        }
+        // Putting values in priority queue 
+        PriorityQueue<Integer> pq = new PriorityQueue<>((a,b)->map.get(b) - map.get(a));
+        pq.addAll(map.keySet());
+
+        // putting the top k values in array
+        int[] res = new int[k];
+        for(int i = 0;i<k;i++){
+            res[i] = pq.poll();
+        }
+        return res;
+    }
+}
+
+
+
+Pichhle dono problems se iska connection bhi samjhenge:
+
+- LeetCode 215: Kth Largest Element
+- LeetCode 973: K Closest Points
+- LeetCode 347: Top K Frequent Elements
+
+Yahan humein numbers ki distance ya value nahi, balki unki **frequency (kitni baar number aaya hai)** ke basis par top K elements nikalne hain.
+
+## **1. Problem ko samjho**
+
+Example:
+
+```
+nums = [1, 1, 1, 2, 2, 3]
+k = 2
+```
+
+Question: Sabse zyada baar aane wale 2 numbers return karo.
+
+Pehle frequency count karte hain:
+
+| Number | Frequency |
+| ------ | --------- |
+| 1      | 3         |
+| 2      | 2         |
+| 3      | 1         |
+
+Ab humein top 2 frequent elements chahiye.
+
+Answer: [1, 2]
+
+Dhyan do: Humein frequency `3` aur `2` return nahi karni, balki un frequencies ke corresponding numbers return karne hain.
+
+## **2. Is problem mein kaise sochna hai?**
+
+Jab bhi question mein **Top K Frequent** aaye, toh apne aap se do questions poochho:
+
+1. Har number kitni baar aaya hai? → HashMap
+2. Sabse zyada frequency wale K numbers kaise nikalenge? → Heap
+
+Isliye humara plan hoga:
+
+**Input Array**
+
+`[1, 1, 1, 2, 2, 3]`
+
+**HashMap**
+
+`{1=3, 2=2, 3=1}`
+
+**Min Heap (size K = 2)**
+
+Keep the 2 highest frequencies
+
+**Final Answer**
+
+`[1, 2]`
+
+## **3. Step 1 — HashMap se frequency count karna**
+
+Java mein:
+
+```
+Map<Integer, Integer> frequencyMap = new HashMap<>();
+
+for (int num : nums) {
+    frequencyMap.put(
+        num,
+        frequencyMap.getOrDefault(num, 0) + 1
+    );
+}
+```
+
+Ab iska dry run dekho:
+
+**Input array**
+
+**1**
+
+\#1
+
+**1**
+
+\#2
+
+**1**
+
+\#3
+
+**2**
+
+\#4
+
+**2**
+
+\#5
+
+**3**
+
+\#6
+
+**Frequency Map**
+
+**Key: 1**
+
+# **3**
+
+Frequency
+
+**Key: 2**
+
+# **2**
+
+Frequency
+
+**Key: 3**
+
+# **1**
+
+Frequency
+
+Map = {1=3, 2=2, 3=1}
+
+**Abhi tak humne kya kiya?**
+
+- `1` three times aaya.
+- `2` two times aaya.
+- `3` one time aaya.
+
+Ab humein inmein se sirf top 2 frequent numbers chahiye.
+
+## **4. Step 2 — Min Heap kyun use karenge?**
+
+Yahan ek important observation hai.
+
+Humein highest frequency wale numbers chahiye, lekin hum chahte hain ki Heap mein sirf `k = 2` elements rakhein.
+
+Isliye **Min Heap** use karenge.
+
+Min Heap ka root sabse chhoti frequency wala element hota hai.
+
+Jab Heap ka size `k` se bada ho jaata hai, toh hum sabse kam frequency wale element ko remove kar dete hain.
+
+**Min Heap ka rule**
+
+**Frequency = 1**
+
+Number = 3
+
+Root — smallest
+
+**Frequency = 3**
+
+Number = 1
+
+Example heap: root 1, child 3. Root ko remove karna easy hai.
+
+**Pichhle problem se difference yaad rakho:**
+
+| Problem          | Heap     | Kya remove karna hai? |
+| ---------------- | -------- | --------------------- |
+| K Closest Points | Max Heap | Farthest point        |
+| Top K Frequent   | Min Heap | Least frequent number |
+
+Reason simple hai: humein Top K mein highest frequencies bachani hain, isliye lowest frequency ko remove karna hai.
+
+## **5. Step 3 — Complete Heap dry run**
+
+Frequency entries ko ek-ek karke insert karte hain.
+
+| Operation           | Heap (frequency, number) | Kya hua?        |
+| ------------------- | ------------------------ | --------------- |
+| Insert `(3,1)`      | `[(3,1)]`                | Keep            |
+| Insert `(2,2)`      | `[(2,2),(3,1)]`          | Keep            |
+| Insert `(1,3)`      | `[(1,3),(3,1),(2,2)]`    | Size 3 > 2      |
+| Remove root `(1,3)` | `[(2,2),(3,1)]`          | Remove number 3 |
+
+Final Heap:
+
+```
+[(2, 2), (3, 1)]
+```
+
+Yahan pair ka format hai `(frequency, number)`.
+
+Final answer:
+
+```
+[2, 1]
+```
+
+Order matter nahi karta. Official problem bhi answer ko any order mein accept karta hai.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://leetcode.com\&sz=32)
+
+LeetCode+1
+
+
+
+## **6. Complete Java solution — HashMap + Min Heap**
+
+Ab saare concepts ko code mein combine karte hain.
+
+```
+
+import java.util.*;
+
+class Solution {
+
+    public int[] topKFrequent(int[] nums, int k) {
+
+        // STEP 1: Count frequency of every number
+        Map<Integer, Integer> map = new HashMap<>();
+
+        for (int num : nums) {
+            map.put(num, map.getOrDefault(num, 0) + 1);
+        }
+
+        // STEP 2: Create a Min Heap
+        // Store pairs as [number, frequency]
+        PriorityQueue<int[]> minHeap = new PriorityQueue<>(
+            (a, b) -> Integer.compare(a[1], b[1])
+        );
+
+        // STEP 3: Process each unique number
+        for (Map.Entry<Integer, Integer> entry : map.entrySet()) {
+
+            int number = entry.getKey();
+            int frequency = entry.getValue();
+
+            // Insert [number, frequency] into Heap
+            minHeap.offer(new int[]{number, frequency});
+
+            // Keep only the K most frequent elements
+            if (minHeap.size() > k) {
+                minHeap.poll();
+            }
+        }
+
+        // STEP 4: Extract K numbers from Heap
+        int[] result = new int[k];
+
+        for (int i = 0; i < k; i++) {
+            result[i] = minHeap.poll()[0];
+        }
+
+        return result;
+    }
+}
+
+```
+
+### **7. Har important line ko samjho**
+
+**A.&#x20;**`getOrDefault()`**&#x20;kya kar raha hai?**
+
+```
+map.put(num, map.getOrDefault(num, 0) + 1);
+```
+
+- Agar number pehle se Map mein hai, uski existing frequency lo.
+- Agar nahi hai, toh `0` lo.
+- Usmein `1` add kar do.
+
+Example:
+
+```
+num = 1
+
+First occurrence: 1 → 1
+Second occurrence: 1 → 2
+Third occurrence: 1 → 3
+```
+
+**B. Comparator mein&#x20;**`a[1]`**&#x20;aur&#x20;**`b[1]`**&#x20;kyun?**
+
+```
+(a, b) -> Integer.compare(a[1], b[1])
+```
+
+Hum Heap mein ye array store kar rahe hain:
+
+```
+new int[]{number, frequency}
+```
+
+Iska matlab:
+
+- `a[0]` = Number
+- `a[1]` = Frequency
+
+Humein number ke basis par nahi, frequency ke basis par Heap arrange karna hai.
+
+Isliye `a[1]` aur `b[1]` compare kar rahe hain.
+
+**C.&#x20;**`poll()`**&#x20;kyun?**
+
+```
+if (minHeap.size() > k) {
+    minHeap.poll();
+}
+```
+
+Min Heap ka root smallest frequency rakhta hai.
+
+Agar Heap mein K se zyada elements aa gaye, toh sabse kam frequency wala number remove kar do.
+
+**D.&#x20;**`minHeap.poll()[0]`**&#x20;kyun?**
+
+```
+result[i] = minHeap.poll()[0];
+```
+
+`poll()` poora pair return karta hai.
+
+Example:
+
+```
+[1, 3]
+```
+
+Yahan `[0]` ka matlab number `1` hai, aur `[1]` ka matlab frequency `3`.
+
+Humein answer mein number chahiye, frequency nahi. Isliye `[0]`.
+
+## **8. Complexity**
+
+Let:
+
+- `n` = input array length
+- `m` = distinct numbers ki count
+- `k` = required top elements
+
+| Operation              | Complexity |
+| ---------------------- | ---------- |
+| Frequency counting     | O(n)       |
+| Heap insertion/removal | O(m log k) |
+| Extract K elements     | O(k log k) |
+
+Overall:
+
+\\[ O(n + m\log k) \\]
+
+Space complexity:
+
+\\[ O(m+k) \\]
+
+HashMap aur Heap dono ki space include ki gayi hai.
+
+## **9. Interview follow-up — Can you solve it in O(n)?**
+
+LeetCode mein follow-up hai ki algorithm `O(n log n)` se better hona chahiye.
+
+Iske liye ek aur interesting approach hai: **Bucket Sort**.
+
+Ismein frequency ko hi bucket ka index bana dete hain.
+
+Example:
+
+```
+nums = [1, 1, 1, 2, 2, 3]
+```
+
+Frequency:
+
+```
+1 → 3
+2 → 2
+3 → 1
+```
+
+Buckets:
+
+**Frequency buckets**
+
+**Frequency 6**
+
+Empty
+
+**Frequency 5**
+
+Empty
+
+**Frequency 4**
+
+Empty
+
+**Frequency 3**
+
+**Number: 1**
+
+**Frequency 2**
+
+**Number: 2**
+
+**Frequency 1**
+
+**Number: 3**
+
+Read from highest frequency to lowest
+
+Java code:
+
+```
+import java.util.*;
+
+class Solution {
+
+    public int[] topKFrequent(int[] nums, int k) {
+
+        Map<Integer, Integer> map = new HashMap<>();
+
+        // Count frequencies
+        for (int num : nums) {
+            map.put(num, map.getOrDefault(num, 0) + 1);
+        }
+
+        // Create frequency buckets
+        List<Integer>[] buckets = new List[nums.length + 1];
+
+        for (int i = 0; i < buckets.length; i++) {
+            buckets[i] = new ArrayList<>();
+        }
+
+        // Place numbers into their frequency buckets
+        for (Map.Entry<Integer, Integer> entry : map.entrySet()) {
+            int num = entry.getKey();
+            int freq = entry.getValue();
+
+            buckets[freq].add(num);
+        }
+
+        // Collect K most frequent numbers
+        int[] result = new int[k];
+        int index = 0;
+
+        for (int freq = nums.length; freq >= 1; freq--) {
+
+            for (int num : buckets[freq]) {
+                result[index++] = num;
+
+                if (index == k) {
+                    return result;
+                }
+            }
+        }
+
+        return result;
+    }
+}
+```
+
+- Time: \\(O(n)\\)
+- Space: \\(O(n)\\)
+
+This is the linear-time approach and satisfies the follow-up.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://neetcode.io\&sz=32)
+
+NeetCode+1
+
+
+
+## **10. Check your understanding**
+
+**1. Why do we use a Min Heap here?**
+
+To remove the least frequent element
+
+To remove the most frequent element
+
+To sort numbers by value
+
+**2. What does \`a[1]\` represent in our Heap comparator?**
+
+The number
+
+The frequency
+
+The Heap index
+
+**3. Why do we remove an element when Heap size becomes greater than K?**
+
+We only need K most frequent numbers
+
+We need all distinct numbers
+
+To make the Heap a Max Heap
+
+Check answers
+
+**Meri recommendation:** Pehle HashMap + Min Heap wala Java code khud likho, bina dekhe. Uske baad Bucket Sort implement karo.
+
+Ek important pattern yaad rakho:
+
+- K largest → Min Heap
+- K smallest → Max Heap
+- K most frequent → Min Heap (frequency ke basis par)
